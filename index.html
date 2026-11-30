@@ -90,6 +90,7 @@
 <a class="btn-secondary" href="#contact"><i class="fa-solid fa-envelope"></i> <span data-i18n="hero.contact">Hubungi Saya</span></a>
 <a class="btn-secondary" href="#" id="cvDownloadBtn" rel="noopener" style="display:none;" target="_blank"><i class="fa-solid fa-file-arrow-down"></i> Download CV</a>
 <button class="btn-secondary profile-edit-btn" onclick="openProfileModal()" style="display:none;"><i class="fa-solid fa-gear"></i> Edit Profil</button>
+<button class="btn-secondary cv-autofill-btn" onclick="openCVAutoFillModal()" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Fill dari CV</button>
 </div>
 <div class="hero-socials">
 <a class="social-link" href="https://www.linkedin.com/in/fathurrahman-firdaus/" rel="noopener" target="_blank" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
@@ -395,8 +396,10 @@ Implementasi komunikasi Firebase real-time" required=""></textarea></div>
 </div>
 </div>
 <div class="form-group">
-<label>Link Download CV (PDF)</label>
-<input class="form-control" id="pf-cv-url" placeholder="https://..." type="url"/>
+<label>Link atau File Download CV (PDF)</label>
+<input class="form-control" id="pf-cv-url" placeholder="https://... (atau kosongkan jika upload file PDF)" type="url"/>
+<input accept="application/pdf,.pdf" class="form-control" id="pf-cv-file" style="margin-top: 8px;" type="file"/>
+<p class="form-hint">Anda juga bisa menggunakan fitur <a href="#" onclick="event.preventDefault(); closeModal('modal-profile'); openCVAutoFillModal();" style="color:var(--accent-cyan);">Auto-Fill dari CV</a> untuk memperbarui isi web sekaligus file CV.</p>
 </div>
 <div class="form-group">
 <label>Link GitHub</label>
@@ -404,6 +407,71 @@ Implementasi komunikasi Firebase real-time" required=""></textarea></div>
 </div>
 <button class="btn-primary form-btn-submit" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan Beranda</button>
 </form>
+</div>
+</div>
+<!-- CV Auto-Fill Modal -->
+<div class="modal-overlay" id="modal-cv-autofill">
+<div class="modal-box" style="max-width: 780px;">
+<div class="modal-header">
+<h3><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-cyan);margin-right:8px;"></i>Auto-Fill Portofolio dari CV (PDF)</h3>
+<button class="modal-close" onclick="closeModal('modal-cv-autofill')">×</button>
+</div>
+<div class="cv-autofill-body">
+<div class="form-group">
+<label>Gemini API Key <span style="font-weight:400;color:var(--text-muted);">(Disimpan lokal di browser Anda saja)</span></label>
+<div class="api-key-row">
+<input autocomplete="off" class="form-control" id="cv-gemini-key" placeholder="AIzaSy... (Masukkan Gemini API Key dari Google AI Studio)" type="password"/>
+<button class="btn-secondary" onclick="toggleGeminiKeyVisibility()" title="Tampilkan / Sembunyikan API Key" type="button"><i class="fa-solid fa-eye" id="cvKeyEyeIcon"></i></button>
+</div>
+<p class="form-hint">API Key hanya disimpan di <code>localStorage</code> perangkat ini dan tidak pernah dikirim ke database publik. Dapatkan gratis di <a href="https://aistudio.google.com/apikey" rel="noopener" style="color:var(--accent-cyan);" target="_blank">Google AI Studio</a>.</p>
+</div>
+<div class="form-group">
+<label>Upload File CV Terbaru (PDF — Bahasa Indonesia / Inggris)</label>
+<label class="cv-upload-dropzone" for="cv-pdf-input" id="cvDropzone">
+<input accept="application/pdf,.pdf" id="cv-pdf-input" onchange="handleCVFileSelect(event)" style="display:none;" type="file"/>
+<div class="cv-dropzone-icon"><i class="fa-solid fa-file-pdf"></i></div>
+<div class="cv-dropzone-text" id="cvFileLabel">Klik atau tarik file <strong>CV (.pdf)</strong> ke sini</div>
+<div class="cv-dropzone-sub" id="cvFileMeta">Mendukung CV Bahasa Indonesia maupun Bahasa Inggris (ATS / 1-2 kolom)</div>
+</label>
+</div>
+<div class="cv-options-grid">
+<div class="form-group" style="margin-bottom:0;">
+<label>Mode Pembaruan Data</label>
+<select class="form-control" id="cv-update-mode">
+<option value="replace">Ganti Data Lama (Replace dengan isi CV terbaru)</option>
+<option value="merge">Gabungkan (Merge — tambahkan item baru ke data lama)</option>
+</select>
+</div>
+<div class="form-group cv-checkbox-group" style="margin-bottom:0;">
+<label class="cv-checkbox-label">
+<input checked="" id="cv-update-download-btn" type="checkbox"/>
+<span>Sekaligus perbarui tombol <strong>"Download CV"</strong> dengan file PDF ini</span>
+</label>
+</div>
+</div>
+<div style="margin-top: 16px;">
+<button class="btn-primary form-btn-submit" id="cvAnalyzeBtn" onclick="handleAnalyzeCV()" type="button">
+<i class="fa-solid fa-wand-magic-sparkles"></i> Analisis &amp; Ekstrak CV dengan AI
+</button>
+</div>
+<div class="cv-status-box" id="cvStatusBox" style="display:none;">
+<div class="cv-spinner" id="cvSpinner"></div>
+<span id="cvStatusText">Memproses file PDF...</span>
+</div>
+<div class="cv-preview-panel" id="cvPreviewPanel" style="display:none;">
+<div class="cv-preview-header">
+<h4><i class="fa-solid fa-list-check" style="color:var(--accent-emerald);margin-right:6px;"></i>Pratinjau Data Hasil Ekstraksi CV</h4>
+<p class="form-hint" style="margin-top:2px;">Centang bagian yang ingin diperbarui ke tampilan web portofolio Anda:</p>
+</div>
+<div class="cv-preview-sections" id="cvPreviewSections"></div>
+<div class="cv-preview-actions">
+<button class="btn-secondary" onclick="closeModal('modal-cv-autofill')" type="button">Batal</button>
+<button class="btn-primary" id="cvApplyBtn" onclick="applyExtractedCVData()" type="button">
+<i class="fa-solid fa-check-double"></i> Terapkan ke Portofolio
+</button>
+</div>
+</div>
+</div>
 </div>
 </div>
 <!-- Lightbox -->
@@ -452,6 +520,7 @@ Implementasi komunikasi Firebase real-time" required=""></textarea></div>
 
 
     <!-- Refactored: CSS/JS separated for maintainability. -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>

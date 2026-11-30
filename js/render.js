@@ -168,6 +168,24 @@
             return esc(text || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
         }
 
+        let activeCvBlobUrl = null;
+        function dataUrlToPdfBlobUrl(dataUrl) {
+            try {
+                const base64Part = String(dataUrl).split(',')[1];
+                if (!base64Part) return '';
+                const binary = atob(base64Part);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: 'application/pdf' });
+                return URL.createObjectURL(blob);
+            } catch (err) {
+                console.warn('Gagal membuat Blob URL untuk CV PDF:', err);
+                return '';
+            }
+        }
+
         function renderProfile() {
             const p = dataCache.profile || {};
             const defaults = defaultData.profile;
@@ -199,9 +217,29 @@
             else { githubLink.style.display = 'none'; }
 
             const cvBtn = document.getElementById('cvDownloadBtn');
-            const validCv = safeUrl(p.cvUrl);
-            if (validCv) { cvBtn.href = validCv; cvBtn.style.display = 'inline-flex'; }
-            else { cvBtn.style.display = 'none'; }
+            const validCv = safeUrl(p.cvUrl, false, true);
+            if (activeCvBlobUrl) {
+                URL.revokeObjectURL(activeCvBlobUrl);
+                activeCvBlobUrl = null;
+            }
+            if (validCv) {
+                if (validCv.startsWith('data:application/pdf')) {
+                    activeCvBlobUrl = dataUrlToPdfBlobUrl(validCv);
+                    if (activeCvBlobUrl) {
+                        cvBtn.href = activeCvBlobUrl;
+                        cvBtn.setAttribute('download', p.cvFileName || 'CV-Fathurrahman-Firdaus.pdf');
+                        cvBtn.style.display = 'inline-flex';
+                    } else {
+                        cvBtn.style.display = 'none';
+                    }
+                } else {
+                    cvBtn.href = validCv;
+                    cvBtn.removeAttribute('download');
+                    cvBtn.style.display = 'inline-flex';
+                }
+            } else {
+                cvBtn.style.display = 'none';
+            }
         }
 
         function openProfileModal() {
@@ -225,7 +263,22 @@
                 avatarUrlInput.dataset.existingDataUrl = '';
                 avatarUrlInput.placeholder = 'https://... (URL foto)';
             }
-            document.getElementById('pf-cv-url').value = p.cvUrl || '';
+
+            const cvUrlInput = document.getElementById('pf-cv-url');
+            const cvFileInput = document.getElementById('pf-cv-file');
+            if (cvFileInput) cvFileInput.value = '';
+            if (p.cvUrl && String(p.cvUrl).startsWith('data:')) {
+                cvUrlInput.value = '';
+                cvUrlInput.dataset.existingDataUrl = p.cvUrl;
+                cvUrlInput.dataset.existingFileName = p.cvFileName || 'CV-Fathurrahman-Firdaus.pdf';
+                cvUrlInput.placeholder = `File PDF tersimpan: ${p.cvFileName || 'CV.pdf'} (isi URL atau pilih PDF baru untuk mengganti)`;
+            } else {
+                cvUrlInput.value = p.cvUrl || '';
+                cvUrlInput.dataset.existingDataUrl = '';
+                cvUrlInput.dataset.existingFileName = '';
+                cvUrlInput.placeholder = 'https://... (atau kosongkan jika upload file PDF)';
+            }
+
             document.getElementById('pf-github-url').value = p.githubUrl || '';
             document.getElementById('pf-badge-id').value = badge.id || '';
             document.getElementById('pf-badge-en').value = badge.en || '';
@@ -246,60 +299,78 @@
             openModal('modal-profile');
         }
 
-        function handleSaveProfile(e) {
+        function readFileAsDataUrlPromise(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = evt => resolve(evt.target.result);
+                reader.onerror = err => reject(err);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleSaveProfile(e) {
             e.preventDefault();
             const fileInput = document.getElementById('pf-avatar-file');
             const avatarUrlEl = document.getElementById('pf-avatar-url');
             const urlInput = avatarUrlEl.value.trim();
             const fallbackAvatar = avatarUrlEl.dataset.existingDataUrl || '';
 
-            const finalize = (avatarUrl) => {
-                const stats = [];
-                for (let i = 1; i <= 4; i++) {
-                    stats.push({
-                        value: document.getElementById(`pf-stat${i}-value`).value.trim(),
-                        id: document.getElementById(`pf-stat${i}-id`).value.trim(),
-                        en: document.getElementById(`pf-stat${i}-en`).value.trim()
-                    });
-                }
-                dataCache.profile = {
-                    avatarUrl: avatarUrl || '',
-                    cvUrl: document.getElementById('pf-cv-url').value.trim(),
-                    githubUrl: document.getElementById('pf-github-url').value.trim(),
-                    badge: {
-                        id: document.getElementById('pf-badge-id').value.trim(),
-                        en: document.getElementById('pf-badge-en').value.trim()
-                    },
-                    greeting: {
-                        id: document.getElementById('pf-greeting-id').value.trim(),
-                        en: document.getElementById('pf-greeting-en').value.trim()
-                    },
-                    name: document.getElementById('pf-name').value.trim(),
-                    subtitle: {
-                        id: document.getElementById('pf-subtitle-id').value.trim(),
-                        en: document.getElementById('pf-subtitle-en').value.trim()
-                    },
-                    cardName: document.getElementById('pf-card-name').value.trim(),
-                    cardRole: {
-                        id: document.getElementById('pf-card-role-id').value.trim(),
-                        en: document.getElementById('pf-card-role-en').value.trim()
-                    },
-                    stats
-                };
-                persistSection('profile');
-                renderProfile();
-                closeModal('modal-profile');
-                e.target.reset();
-                showToast('Profil & beranda disimpan.');
-            };
+            const cvFileInput = document.getElementById('pf-cv-file');
+            const cvUrlEl = document.getElementById('pf-cv-url');
+            const cvUrlInput = cvUrlEl.value.trim();
+            const fallbackCv = cvUrlEl.dataset.existingDataUrl || '';
+            const fallbackCvName = cvUrlEl.dataset.existingFileName || '';
 
-            if (fileInput.files && fileInput.files[0]) {
-                const reader = new FileReader();
-                reader.onload = evt => finalize(evt.target.result);
-                reader.readAsDataURL(fileInput.files[0]);
-            } else {
-                finalize(urlInput || fallbackAvatar);
+            let finalAvatarUrl = urlInput || fallbackAvatar;
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                finalAvatarUrl = await readFileAsDataUrlPromise(fileInput.files[0]);
             }
+
+            let finalCvUrl = cvUrlInput || fallbackCv;
+            let finalCvFileName = cvUrlInput ? '' : fallbackCvName;
+            if (cvFileInput && cvFileInput.files && cvFileInput.files[0]) {
+                finalCvUrl = await readFileAsDataUrlPromise(cvFileInput.files[0]);
+                finalCvFileName = cvFileInput.files[0].name;
+            }
+
+            const stats = [];
+            for (let i = 1; i <= 4; i++) {
+                stats.push({
+                    value: document.getElementById(`pf-stat${i}-value`).value.trim(),
+                    id: document.getElementById(`pf-stat${i}-id`).value.trim(),
+                    en: document.getElementById(`pf-stat${i}-en`).value.trim()
+                });
+            }
+            dataCache.profile = {
+                avatarUrl: finalAvatarUrl || '',
+                cvUrl: finalCvUrl || '',
+                cvFileName: finalCvFileName || '',
+                githubUrl: document.getElementById('pf-github-url').value.trim(),
+                badge: {
+                    id: document.getElementById('pf-badge-id').value.trim(),
+                    en: document.getElementById('pf-badge-en').value.trim()
+                },
+                greeting: {
+                    id: document.getElementById('pf-greeting-id').value.trim(),
+                    en: document.getElementById('pf-greeting-en').value.trim()
+                },
+                name: document.getElementById('pf-name').value.trim(),
+                subtitle: {
+                    id: document.getElementById('pf-subtitle-id').value.trim(),
+                    en: document.getElementById('pf-subtitle-en').value.trim()
+                },
+                cardName: document.getElementById('pf-card-name').value.trim(),
+                cardRole: {
+                    id: document.getElementById('pf-card-role-id').value.trim(),
+                    en: document.getElementById('pf-card-role-en').value.trim()
+                },
+                stats
+            };
+            persistSection('profile');
+            renderProfile();
+            closeModal('modal-profile');
+            e.target.reset();
+            showToast('Profil & beranda disimpan.');
         }
 
         // ---------------------------------------------------------------

@@ -265,6 +265,16 @@
         .btn-add-section:hover { background: rgba(6, 182, 212, 0.2); transform: translateY(-2px); }
         body.admin-mode-active .btn-add-section { display: inline-flex; }
         body.admin-mode-active .profile-edit-btn { display: inline-flex !important; }
+        body.admin-mode-active .cv-autofill-btn {
+            display: inline-flex !important;
+            border-color: rgba(6, 182, 212, 0.45);
+            color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.08);
+        }
+        body.admin-mode-active .cv-autofill-btn:hover {
+            background: rgba(6, 182, 212, 0.18);
+            border-color: var(--accent-cyan);
+        }
         body.admin-mode-active .avatar-edit-btn { display: flex !important; }
 
         .avatar-edit-btn {
@@ -404,6 +414,85 @@
         }
         .feature-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
 
+        /* CV Auto-Fill Modal */
+        .api-key-row { display: flex; gap: 8px; align-items: stretch; }
+        .api-key-row .form-control { flex: 1; }
+        .api-key-row .btn-secondary { padding: 0 14px; flex-shrink: 0; }
+        .cv-upload-dropzone {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border: 2px dashed rgba(6, 182, 212, 0.35); background: rgba(6, 182, 212, 0.04);
+            border-radius: var(--radius-lg); padding: 26px 20px; text-align: center; cursor: pointer;
+            transition: var(--transition);
+        }
+        .cv-upload-dropzone:hover, .cv-upload-dropzone.dragover {
+            border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.1);
+        }
+        .cv-upload-dropzone.has-file {
+            border-style: solid; border-color: var(--accent-emerald); background: rgba(16, 185, 129, 0.07);
+        }
+        .cv-dropzone-icon { font-size: 2.1rem; color: var(--accent-cyan); margin-bottom: 8px; }
+        .cv-upload-dropzone.has-file .cv-dropzone-icon { color: var(--accent-emerald); }
+        .cv-dropzone-text { font-size: 0.94rem; color: var(--text-primary); margin-bottom: 4px; }
+        .cv-dropzone-sub { font-size: 0.78rem; color: var(--text-muted); }
+        .cv-options-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; margin-top: 14px;
+        }
+        .cv-checkbox-group {
+            background: var(--bg-glass); border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); padding: 10px 14px; display: flex; align-items: center; min-height: 43px;
+        }
+        .cv-checkbox-label {
+            display: flex !important; align-items: center; gap: 10px; margin-bottom: 0 !important;
+            cursor: pointer; font-size: 0.84rem !important; color: var(--text-primary) !important; font-weight: 500 !important;
+        }
+        .cv-checkbox-label input[type="checkbox"] {
+            width: 17px; height: 17px; accent-color: var(--accent-cyan); cursor: pointer; flex-shrink: 0;
+        }
+        .cv-status-box {
+            margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md);
+            background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.28);
+            display: flex; align-items: center; gap: 12px; font-size: 0.88rem; color: var(--text-primary);
+        }
+        .cv-status-box.error {
+            background: rgba(244, 63, 94, 0.1); border-color: rgba(244, 63, 94, 0.35); color: var(--accent-rose);
+        }
+        .cv-spinner {
+            width: 18px; height: 18px; border: 2.5px solid rgba(6, 182, 212, 0.25);
+            border-top-color: var(--accent-cyan); border-radius: 50%; animation: cvSpin 0.8s linear infinite; flex-shrink: 0;
+        }
+        @keyframes cvSpin { to { transform: rotate(360deg); } }
+        .cv-preview-panel {
+            margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-color);
+        }
+        .cv-preview-header h4 { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); }
+        .cv-preview-sections {
+            display: flex; flex-direction: column; gap: 10px; margin-top: 12px; max-height: 320px; overflow-y: auto; padding-right: 4px;
+        }
+        .cv-preview-card {
+            background: var(--bg-glass); border: 1px solid var(--border-color); border-radius: var(--radius-md);
+            padding: 12px 14px; transition: var(--transition);
+        }
+        .cv-preview-card:hover { border-color: rgba(6, 182, 212, 0.4); }
+        .cv-preview-card-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .cv-preview-card-title {
+            display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.9rem; color: var(--text-primary); cursor: pointer;
+        }
+        .cv-preview-card-title input[type="checkbox"] {
+            width: 16px; height: 16px; accent-color: var(--accent-emerald); cursor: pointer;
+        }
+        .cv-preview-badge {
+            font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 50px;
+            background: rgba(16, 185, 129, 0.14); color: var(--accent-emerald);
+        }
+        .cv-preview-summary {
+            font-size: 0.8rem; color: var(--text-secondary); margin-top: 6px; padding-left: 26px; line-height: 1.5;
+        }
+        .cv-preview-actions {
+            display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;
+        }
+
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.75);
             backdrop-filter: blur(8px); z-index: 2000; display: flex; align-items: center; justify-content: center;
@@ -537,7 +626,7 @@
             .nav-content { padding-left: 16px; padding-right: 16px; }
             .nav-links { display: none; }
             .mobile-menu-btn { display: inline-flex; }
-            .hero-grid, .edu-cert-grid, .growth-grid, .contact-grid { grid-template-columns: 1fr; }
+            .hero-grid, .edu-cert-grid, .growth-grid, .contact-grid, .cv-options-grid { grid-template-columns: 1fr; }
             .hero-title { font-size: 2.4rem; }
         }
         @media (max-width: 560px) {

@@ -89,10 +89,13 @@
                 .replaceAll("'", '&#39;');
         }
 
-        function safeUrl(url, allowDataImage = false) {
+        function safeUrl(url, allowDataImage = false, allowDataPdf = false) {
             if (!url) return '';
             const trimmed = String(url).trim();
             if (allowDataImage && /^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(trimmed)) {
+                return trimmed;
+            }
+            if (allowDataPdf && /^data:application\/pdf(?:;[^,]*)?;base64,/i.test(trimmed)) {
                 return trimmed;
             }
             if (/^(https?:\/\/|mailto:)/i.test(trimmed)) {
