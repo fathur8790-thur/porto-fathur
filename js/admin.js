@@ -909,12 +909,13 @@ async function handleAnalyzeCV() {
             selectedCVText ? `\nExtracted text layer from PDF.js for reference:\n${selectedCVText.slice(0, 25000)}` : ''
         ].join('\n');
 
-        // Pass API key via URL query parameter (?key=...) and omit custom headers so browser CORS preflight never fails with 403
+        // Omit 'Api-Revision' header so browser CORS preflight succeeds (content-type and x-goog-api-key are CORS-allowed)
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`;
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
             },
             body: JSON.stringify({
                 model: 'gemini-4-hydrogen',
@@ -952,10 +953,7 @@ async function handleAnalyzeCV() {
         console.warn('Gemini API error, falling back to Smart Local PDF.js Parser:', err);
         if (selectedCVText && selectedCVText.trim()) {
             extractedCVResult = parseCVTextLocally(selectedCVText);
-            const keyHint = !apiKey.startsWith('AIza')
-                ? ' (Catatan: API Key Google AI Studio harus diawali "AIzaSy...", bukan "AQ...")'
-                : '';
-            setCVStatus(`API Key tidak valid${keyHint} — otomatis dialihkan ke Smart PDF.js Parser Lokal. Silakan tinjau hasil ekstraksi di bawah!`, false, false);
+            setCVStatus(`Analisis dialihkan ke Smart PDF.js Parser Lokal (${err.message}). Silakan tinjau hasil ekstraksi di bawah!`, false, false);
             renderCVPreview(extractedCVResult);
             showToast('CV berhasil diekstrak dengan Smart Parser Lokal.');
         } else {
