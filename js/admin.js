@@ -464,8 +464,21 @@ async function extractTextFromPdfBuffer(arrayBuffer) {
     for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
-        const strings = content.items.map(item => item.str);
-        pageTexts.push(`--- Page ${i} ---\n` + strings.join(' '));
+        const lines = [];
+        let currentLine = [];
+        let lastY = null;
+        for (const item of content.items) {
+            const str = item.str || '';
+            const y = item.transform ? item.transform[5] : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 3.5) {
+                if (currentLine.length) lines.push(currentLine.join(' ').replace(/\s+/g, ' ').trim());
+                currentLine = [];
+            }
+            if (str.trim()) currentLine.push(str.trim());
+            if (y !== null) lastY = y;
+        }
+        if (currentLine.length) lines.push(currentLine.join(' ').replace(/\s+/g, ' ').trim());
+        pageTexts.push(lines.filter(Boolean).join('\n'));
     }
     return { text: pageTexts.join('\n\n'), numPages: pdf.numPages };
 }
@@ -554,25 +567,333 @@ function parseInteractionOutputJson(respData) {
     return JSON.parse(cleaned);
 }
 
+function parseCVTextLocally(rawText) {
+    const base = JSON.parse(JSON.stringify(defaultData));
+    const lines = String(rawText || '')
+        .split('\n')
+        .map(l => l.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+    if (!lines.length) return base;
+
+    // 1. Detect Candidate Name & GitHub URL
+    const fullText = lines.join('\n');
+    const githubMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9_.-]+)/i);
+    const githubUrl = githubMatch ? `https://github.com/${githubMatch[1].replace(/\.$/, '')}` : (dataCache.profile?.githubUrl || '');
+
+    const firstHeading = lines[0] && lines[0].length <= 50 && !/@|http|\d{4}/i.test(lines[0])
+        ? lines[0].replace(/\|.*$/, '').trim()
+        : (dataCache.profile?.name || base.profile.name);
+
+    // 2. Partition lines into sections by header keywords
+    const sectionHeadingPatterns = [
+        { key: 'summary', rx: /^(?:professional\s+summary|executive\s+summary|summary|profile|about\s+me|tentang\s+saya|ringkasan(?:\s+profil)?|profil(?:\s+singkat)?)$/i },
+        { key: 'experience', rx: /^(?:work\s+experience|professional\s+experience|experience|experiences|internship(?:\s+experience)?|organizational\s+experience|leadership(?:\s+&\s+activities|\s+experience)?|pengalaman(?:\s+kerja|\s+profesional|\s+organisasi|\s+magang)?)$/i },
+        { key: 'projects', rx: /^(?:projects|featured\s+projects|academic\s+projects|technical\s+projects|key\s+projects|selected\s+projects|proyek(?:\s+unggulan|\s+akademik)?|pengalaman\s+proyek)$/i },
+        { key: 'education', rx: /^(?:education|academic\s+background|academic\s+qualifications|pendidikan|riwayat\s+pendidikan)$/i },
+        { key: 'skills', rx: /^(?:skills|technical\s+skills|skills\s+&\s+competencies|core\s+competencies|competencies|tools\s+&\s+technologies|keahlian(?:\s+&\s+kemampuan)?|kemampuan)$/i },
+        { key: 'certifications', rx: /^(?:certifications?|licenses?\s+&\s+certifications?|certifications?\s+&\s+trainings?|trainings?\s+&\s+certifications?|courses?\s+&\s+certifications?|awards?\s+&\s+certifications?|sertifikasi(?:\s+&\s+pelatihan)?|pelatihan(?:\s+&\s+sertifikasi)?)$/i }
+    ];
+
+    const sections = { header: [], summary: [], experience: [], projects: [], education: [], skills: [], certifications: [] };
+    let currentSec = 'header';
+
+    for (const line of lines) {
+        const cleanHeader = line.replace(/[:\-–—|•*#]+$/g, '').trim();
+        let matchedKey = null;
+        if (cleanHeader.length <= 45) {
+            for (const pat of sectionHeadingPatterns) {
+                if (pat.rx.test(cleanHeader)) {
+                    matchedKey = pat.key;
+                    break;
+                }
+            }
+        }
+        if (matchedKey) {
+            currentSec = matchedKey;
+        } else {
+            sections[currentSec].push(line);
+        }
+    }
+
+    // 3. Extract Summary / Subtitle
+    const summaryText = sections.summary.join(' ').trim();
+    const boldKeywords = str => String(str || '').replace(
+        /\b(Politeknik Elektronika Negeri Surabaya(?:\s*\(PENS\))?|PENS|Computer Engineering|Teknik Komputer|Internet of Things(?:\s*\(IoT\))?|IoT|Embedded Systems?|Machine Learning|Hardware(?:\s+Engineering)?|Firmware|ESP32)\b/gi,
+        '**$1**'
+    );
+
+    const gpaMatch = fullText.match(/(?:GPA|IPK|Cumulative\s+GPA)\s*[:=]?\s*([0-4]\.\d{1,2}(?:\s*\/\s*4\.00?)?)/i);
+    const extractedGpa = gpaMatch ? (gpaMatch[1].includes('/') ? gpaMatch[1].replace(/\s+/g, ' ') : `${gpaMatch[1]} / 4.00`) : '3.64 / 4.00';
+
+    const curProfile = dataCache.profile || base.profile;
+    const isEnglishCV = /\b(experience|education|skills|present|intern|university|polytechnic|engineering)\b/i.test(fullText);
+    const subtitleId = summaryText && !isEnglishCV
+        ? boldKeywords(summaryText)
+        : (curProfile.subtitle?.id || base.profile.subtitle.id);
+    const subtitleEn = summaryText && isEnglishCV
+        ? boldKeywords(summaryText)
+        : (summaryText ? boldKeywords(summaryText) : (curProfile.subtitle?.en || base.profile.subtitle.en));
+
+    // Role headline detection from header lines
+    let detectedRole = '';
+    for (let i = 1; i < Math.min(sections.header.length, 5); i++) {
+        const l = sections.header[i];
+        if (!/@|linkedin\.com|github\.com|\+?\d{8,}/i.test(l) && l.length >= 12 && l.length <= 90) {
+            detectedRole = l;
+            break;
+        }
+    }
+
+    // 4. Parse Experiences
+    const dateRx = /((?:Jan|Feb|Mar|Apr|May|Mei|Jun|Jul|Aug|Agu|Sep|Sept|Oct|Okt|Nov|Dec|Des)[a-z]*\.?\s+20\d{2}\s*[–—-]\s*(?:Present|Current|Now|Sekarang|(?:Jan|Feb|Mar|Apr|May|Mei|Jun|Jul|Aug|Agu|Sep|Sept|Oct|Okt|Nov|Dec|Des)[a-z]*\.?\s+20\d{2}|20\d{2})|\b20\d{2}\s*[–—-]\s*(?:Present|Current|Now|Sekarang|20\d{2})\b)/i;
+    const parsedExperiences = [];
+    let currentExp = null;
+
+    for (let i = 0; i < sections.experience.length; i++) {
+        const line = sections.experience[i];
+        const dMatch = line.match(dateRx);
+        const isBullet = /^[•●▪▸\-*]\s+/.test(line);
+
+        if (dMatch && !isBullet) {
+            if (currentExp && (currentExp.role || currentExp.company)) {
+                parsedExperiences.push(currentExp);
+            }
+            const dateStr = dMatch[1].trim();
+            const rest = line.replace(dMatch[0], '').replace(/^[\s|–—,-]+|[\s|–—,-]+$/g, '').trim();
+            let role = '';
+            let company = '';
+
+            if (rest.includes(' - ') || rest.includes(' – ') || rest.includes(' | ')) {
+                const parts = rest.split(/\s+(?:[|–—-]|at|di)\s+/i).filter(Boolean);
+                role = parts[0] || '';
+                company = parts.slice(1).join(' - ') || '';
+            } else if (rest) {
+                role = rest;
+                // Check next line for company if next line has no date and is not a bullet
+                const nextLine = sections.experience[i + 1];
+                if (nextLine && !dateRx.test(nextLine) && !/^[•●▪▸\-*]\s+/.test(nextLine) && nextLine.length <= 85) {
+                    company = nextLine;
+                    i++;
+                }
+            } else if (sections.experience[i - 1]) {
+                role = sections.experience[i - 1];
+            }
+
+            currentExp = {
+                role: role || 'Engineer / Intern',
+                company: company || role,
+                date: dateStr,
+                bullets: []
+            };
+        } else if (currentExp) {
+            const cleanBullet = line.replace(/^[•●▪▸\-*]\s*/, '').trim();
+            if (!currentExp.company || currentExp.company === currentExp.role) {
+                if (!isBullet && cleanBullet.length <= 80 && currentExp.bullets.length === 0) {
+                    currentExp.company = cleanBullet;
+                    continue;
+                }
+            }
+            if (cleanBullet.length > 8) {
+                currentExp.bullets.push(cleanBullet);
+            }
+        }
+    }
+    if (currentExp && (currentExp.role || currentExp.company)) {
+        parsedExperiences.push(currentExp);
+    }
+
+    // 5. Parse Projects
+    const parsedProjects = [];
+    let currentProj = null;
+    for (const line of sections.projects) {
+        const isBullet = /^[•●▪▸\-*]\s+/.test(line);
+        if (!isBullet && line.length <= 95 && (!currentProj || currentProj.desc.length > 20)) {
+            if (currentProj && currentProj.title) parsedProjects.push(currentProj);
+            const cleanTitle = line.replace(dateRx, '').replace(/^[\s|–—,-]+|[\s|–—,-]+$/g, '').trim();
+            currentProj = {
+                badge: /capstone|final|thesis|tugas akhir/i.test(line) ? 'Final Project / Capstone' : 'Featured Project',
+                title: cleanTitle,
+                desc: '',
+                tech: [],
+                demo: '',
+                github: ''
+            };
+        } else if (currentProj) {
+            const cleanLine = line.replace(/^[•●▪▸\-*]\s*/, '').trim();
+            if (/^(?:tech(?:nologies)?|tools?|stack)\s*[:=-]/i.test(cleanLine)) {
+                currentProj.tech = cleanLine.replace(/^(?:tech(?:nologies)?|tools?|stack)\s*[:=-]\s*/i, '')
+                    .split(/[,;|•]/).map(s => s.trim()).filter(Boolean);
+            } else {
+                currentProj.desc = (currentProj.desc ? currentProj.desc + ' ' : '') + cleanLine;
+            }
+        }
+    }
+    if (currentProj && currentProj.title) parsedProjects.push(currentProj);
+
+    // Extract tech tags from project description if tech list is empty
+    const knownTechRx = /\b(ESP32|STM32|Arduino|Firebase(?:\s+RTDB)?|Machine Learning|Python|C\+\+|C\s*\/\s*C\+\+|IoT|MQTT|LoRa|Sensor|AWOS|LLWAS|Weather Radar|FreeRTOS|Linux|Git|TensorFlow|PCB)\b/gi;
+    parsedProjects.forEach(pr => {
+        if (!pr.tech.length) {
+            const matches = [...new Set(((pr.title + ' ' + pr.desc).match(knownTechRx) || []).map(m => m.trim()))];
+            pr.tech = matches.length ? matches : ['IoT', 'Embedded Systems'];
+        }
+    });
+
+    // 6. Parse Education
+    const parsedEducation = [];
+    let currentEdu = null;
+    const instRx = /\b(Politeknik|Polytechnic|Universitas|University|Institut|Institute|SMK|SMA|Vocational|High School|College)\b/i;
+
+    for (const line of sections.education) {
+        const dMatch = line.match(/\b(20\d{2}\s*[–—-]\s*(?:20\d{2}|Present|Sekarang))\b/i);
+        if (instRx.test(line) || (dMatch && !currentEdu)) {
+            if (currentEdu && currentEdu.inst) parsedEducation.push(currentEdu);
+            const period = dMatch ? dMatch[1] : '';
+            const instName = line.replace(dMatch ? dMatch[0] : '', '').replace(/^[\s|–—,-]+|[\s|–—,-]+$/g, '').trim();
+            currentEdu = {
+                inst: instName || line,
+                degree: '',
+                period: period || '2022 – 2026',
+                grade: '',
+                desc: ''
+            };
+        } else if (currentEdu) {
+            if (!currentEdu.period && dMatch) currentEdu.period = dMatch[1];
+            const gMatch = line.match(/(?:GPA|IPK|Grade|Average|Nilai(?:\s+Rata-rata)?)\s*[:=]?\s*([0-9.]+\s*(?:\/\s*[0-9.]+)?)/i);
+            if (gMatch) {
+                currentEdu.grade = line.includes('IPK') || line.includes('GPA') ? `GPA / IPK: ${gMatch[1]}` : `Score: ${gMatch[1]}`;
+            } else if (!currentEdu.degree) {
+                currentEdu.degree = line.replace(/^[•●▪▸\-*]\s*/, '').trim();
+            } else {
+                const cleanDesc = line.replace(/^[•●▪▸\-*]\s*/, '').trim();
+                currentEdu.desc = (currentEdu.desc ? currentEdu.desc + ' ' : '') + cleanDesc;
+            }
+        }
+    }
+    if (currentEdu && currentEdu.inst) parsedEducation.push(currentEdu);
+    parsedEducation.forEach(ed => {
+        if (!ed.grade) ed.grade = /PENS|Politeknik|University|Universitas/i.test(ed.inst) ? `GPA: ${extractedGpa}` : 'Graduated';
+    });
+
+    // 7. Parse Skills into the 4 Portfolio Categories
+    const parsedSkills = {
+        'Hardware & Embedded': [],
+        'IoT, Cloud & Data': [],
+        'Programming & Tools': [],
+        'Leadership & Soft Skills': []
+    };
+
+    const rawSkillTokens = [];
+    sections.skills.forEach(line => {
+        const afterColon = line.includes(':') ? line.split(':').slice(1).join(':') : line;
+        afterColon.split(/[,;•●▪|]/).forEach(tok => {
+            const clean = tok.replace(/^[•●▪▸\-*]\s*/, '').trim();
+            if (clean && clean.length >= 2 && clean.length <= 42) rawSkillTokens.push(clean);
+        });
+    });
+
+    const classifySkill = sk => {
+        if (/esp32|stm32|arduino|sensor|uart|i2c|spi|electronics|hardware|pcb|microcontroller|embedded|digital|meter|radar|awos|llwas|calibration|soldering|multimeter/i.test(sk)) {
+            return 'Hardware & Embedded';
+        }
+        if (/iot|firebase|cloud|telemetry|machine learning|ml|ai|data|mqtt|http|real-time|monitoring|smart|blynk|thingspeak/i.test(sk)) {
+            return 'IoT, Cloud & Data';
+        }
+        if (/leadership|team|speaking|communication|problem|adaptability|management|organization|strategic|collaboration|negotiation|decision|analytical|time/i.test(sk)) {
+            return 'Leadership & Soft Skills';
+        }
+        return 'Programming & Tools';
+    };
+
+    rawSkillTokens.forEach(sk => {
+        const cat = classifySkill(sk);
+        if (!parsedSkills[cat].some(existing => existing.toLowerCase() === sk.toLowerCase())) {
+            parsedSkills[cat].push(sk);
+        }
+    });
+
+    const totalExtractedSkills = Object.values(parsedSkills).reduce((a, b) => a + b.length, 0);
+
+    // 8. Parse Certifications
+    const parsedCerts = [];
+    for (const line of sections.certifications) {
+        const clean = line.replace(/^[•●▪▸\-*]\s*/, '').trim();
+        if (clean.length < 5) continue;
+        const yearMatch = clean.match(/\b(20\d{2}(?:\s*-\s*20\d{2})?)\b/);
+        if (clean.includes(' - ') || clean.includes(' – ') || clean.includes(' | ') || clean.includes(' — ')) {
+            const parts = clean.split(/\s+[|–—-]\s+/).filter(Boolean);
+            parsedCerts.push({
+                title: parts[0],
+                issuer: parts.slice(1).join(' | ') || (yearMatch ? yearMatch[1] : 'Certified')
+            });
+        } else {
+            parsedCerts.push({
+                title: clean,
+                issuer: yearMatch ? `Issued ${yearMatch[1]}` : 'Certification & Training'
+            });
+        }
+    }
+
+    return {
+        profile: {
+            name: firstHeading || curProfile.name || base.profile.name,
+            githubUrl,
+            cardRole: {
+                id: detectedRole || curProfile.cardRole?.id || base.profile.cardRole.id,
+                en: detectedRole || curProfile.cardRole?.en || base.profile.cardRole.en
+            },
+            subtitle: {
+                id: subtitleId,
+                en: subtitleEn
+            },
+            stats: [
+                { value: extractedGpa, id: 'IPK / GPA (PENS)', en: 'GPA (PENS)' },
+                curProfile.stats?.[1] || base.profile.stats[1],
+                curProfile.stats?.[2] || base.profile.stats[2],
+                curProfile.stats?.[3] || base.profile.stats[3]
+            ]
+        },
+        projects: parsedProjects.length ? parsedProjects : base.projects,
+        experiences: parsedExperiences.length ? parsedExperiences : base.experiences,
+        skills: totalExtractedSkills >= 4 ? parsedSkills : base.skills,
+        education: parsedEducation.length ? parsedEducation : base.education,
+        certifications: parsedCerts.length ? parsedCerts : base.certifications
+    };
+}
+
 async function handleAnalyzeCV() {
     const keyInput = document.getElementById('cv-gemini-key');
     const apiKey = keyInput ? keyInput.value.trim() : '';
-    if (!apiKey) {
-        setCVStatus('Masukkan Gemini API Key terlebih dahulu.', true, false);
-        showToast('Gemini API Key wajib diisi.', true);
-        return;
-    }
     if (!selectedCVFile || !selectedCVDataUrl) {
         setCVStatus('Pilih atau tarik file PDF CV Anda terlebih dahulu.', true, false);
         showToast('Pilih file PDF CV terlebih dahulu.', true);
         return;
     }
 
-    localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+    if (apiKey) {
+        localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+    }
+
     const analyzeBtn = document.getElementById('cvAnalyzeBtn');
     const previewPanel = document.getElementById('cvPreviewPanel');
     if (analyzeBtn) analyzeBtn.disabled = true;
     if (previewPanel) previewPanel.style.display = 'none';
+
+    // If no API key is entered, or if the key is not a Google AI Studio key (AIzaSy...), use Smart Local PDF.js Parser directly or as automatic fallback
+    if (!apiKey) {
+        setCVStatus('Mengekstrak struktur CV dengan Smart PDF.js Parser lokal...', false, true);
+        try {
+            extractedCVResult = parseCVTextLocally(selectedCVText);
+            setCVStatus('Ekstraksi CV selesai (Mode Smart Parser Lokal)! Periksa pratinjau di bawah.', false, false);
+            renderCVPreview(extractedCVResult);
+        } catch (err) {
+            setCVStatus('Gagal membaca struktur teks PDF: ' + err.message, true, false);
+        } finally {
+            if (analyzeBtn) analyzeBtn.disabled = false;
+        }
+        return;
+    }
 
     setCVStatus('Menganalisis dokumen CV (ID/EN) dengan Gemini 4 Hydrogen...', false, true);
 
@@ -583,17 +904,17 @@ async function handleAnalyzeCV() {
             'Analyze the attached CV / Resume PDF (which may be written in Indonesian, English, or a mix of both).',
             'Extract all relevant information into the required JSON schema for this portfolio website:',
             '1. For profile.subtitle and profile.cardRole and profile.stats, always provide BOTH Indonesian (id) and English (en) versions regardless of the CV source language.',
-            '2. For experiences, projects, education, and certifications, preserve the primary language used in the CV (or Indonesian if the CV is in Indonesian / English if in English) accurately and concisely.',
+            '2. For experiences, projects, education, and certifications, preserve the primary language used in the CV accurately and concisely.',
             '3. Categorize all discovered skills into the 4 skill groups: "Hardware & Embedded", "IoT, Cloud & Data", "Programming & Tools", and "Leadership & Soft Skills".',
             selectedCVText ? `\nExtracted text layer from PDF.js for reference:\n${selectedCVText.slice(0, 25000)}` : ''
         ].join('\n');
 
-        const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        // Pass API key via URL query parameter (?key=...) and omit custom headers so browser CORS preflight never fails with 403
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey,
-                'Api-Revision': '2026-05-20'
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({
                 model: 'gemini-4-hydrogen',
@@ -618,18 +939,29 @@ async function handleAnalyzeCV() {
 
         if (!response.ok) {
             const errJson = await response.json().catch(() => ({}));
-            const errMsg = (errJson.error && errJson.error.message) || `HTTP ${response.status}`;
+            const errObj = Array.isArray(errJson) ? errJson[0]?.error : errJson?.error;
+            const errMsg = (errObj && errObj.message) || `HTTP ${response.status}`;
             throw new Error(errMsg);
         }
 
         const respData = await response.json();
         extractedCVResult = parseInteractionOutputJson(respData);
-        setCVStatus('Ekstraksi CV selesai! Periksa pratinjau di bawah sebelum menerapkan.', false, false);
+        setCVStatus('Ekstraksi CV dengan Gemini AI selesai! Periksa pratinjau di bawah sebelum menerapkan.', false, false);
         renderCVPreview(extractedCVResult);
     } catch (err) {
-        console.error('CV Auto-Fill error:', err);
-        setCVStatus('Gagal menganalisis CV: ' + err.message, true, false);
-        showToast('Gagal menganalisis CV dengan Gemini API.', true);
+        console.warn('Gemini API error, falling back to Smart Local PDF.js Parser:', err);
+        if (selectedCVText && selectedCVText.trim()) {
+            extractedCVResult = parseCVTextLocally(selectedCVText);
+            const keyHint = !apiKey.startsWith('AIza')
+                ? ' (Catatan: API Key Google AI Studio harus diawali "AIzaSy...", bukan "AQ...")'
+                : '';
+            setCVStatus(`API Key tidak valid${keyHint} — otomatis dialihkan ke Smart PDF.js Parser Lokal. Silakan tinjau hasil ekstraksi di bawah!`, false, false);
+            renderCVPreview(extractedCVResult);
+            showToast('CV berhasil diekstrak dengan Smart Parser Lokal.');
+        } else {
+            setCVStatus('Gagal menganalisis CV: ' + err.message, true, false);
+            showToast('Gagal menganalisis CV.', true);
+        }
     } finally {
         if (analyzeBtn) analyzeBtn.disabled = false;
     }
