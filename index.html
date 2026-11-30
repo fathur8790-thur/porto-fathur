@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Fathurrahman Firdaus | Portfolio &amp; Dynamic Showcase</title>
+<meta content="Fathurrahman Firdaus — Computer Engineering, IoT, Embedded Systems, Machine Learning and Hardware Engineering portfolio." name="description"/>
+<meta content="Fathurrahman Firdaus" name="author"/>
+<meta content="#07111f" name="theme-color"/>
+<link href="https://fathur-portofolio.web.app/" rel="canonical"/>
+<meta content="website" property="og:type"/>
+<meta content="Fathurrahman Firdaus | Computer Engineering Portfolio" property="og:title"/>
+<meta content="Portfolio Fathurrahman Firdaus — IoT, Embedded Systems, Machine Learning &amp; Hardware Engineering." property="og:description"/>
+<meta content="https://fathur-portofolio.web.app/og-preview.jpg" property="og:image"/>
+<meta content="1200" property="og:image:width"/>
+<meta content="630" property="og:image:height"/>
+<meta content="Fathurrahman Firdaus — Computer Engineering Portfolio" property="og:image:alt"/>
+<meta content="https://fathur-portofolio.web.app/" property="og:url"/>
+<meta content="Fathurrahman Firdaus Portfolio" property="og:site_name"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="Fathurrahman Firdaus | Portfolio" name="twitter:title"/>
+<meta content="Computer Engineering portfolio — IoT, Embedded Systems, Machine Learning &amp; Hardware Engineering." name="twitter:description"/>
+<meta content="https://fathur-portofolio.web.app/og-preview.jpg" name="twitter:image"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<link href="css/style.css" rel="stylesheet"/></head>
+<body>
+<div class="mode-banner" id="modeBanner">
+        Mode Pratinjau Lokal — perubahan hanya tersimpan di browser ini. Hubungkan Firebase agar data tersinkron untuk semua pengunjung.
+    </div>
+<nav>
+<div class="container nav-content">
+<a class="logo" href="#">
+<i class="fa-solid fa-microchip" style="color: var(--accent-cyan);"></i>
+<span>fathur.dev</span>
+</a>
+<ul class="nav-links">
+<li><a data-i18n="nav.about" href="#hero">Tentang</a></li>
+<li><a data-i18n="nav.projects" href="#projects">Proyek</a></li>
+<li><a data-i18n="nav.docs" href="#docs">Dokumentasi</a></li>
+<li><a data-i18n="nav.experience" href="#experience">Pengalaman</a></li>
+<li><a data-i18n="nav.skills" href="#skills">Keahlian</a></li>
+<li><a data-i18n="nav.education" href="#education">Pendidikan</a></li>
+<li><a data-i18n="nav.growth" href="#growth">Growth</a></li>
+<li><a data-i18n="nav.contact" href="#contact">Kontak</a></li>
+</ul>
+<div class="nav-tools">
+<button aria-expanded="false" aria-label="Buka menu" class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileNav()" title="Buka menu"><i class="fa-solid fa-bars"></i></button>
+<button class="lang-toggle" id="langToggle" onclick="toggleLanguage()" title="Ganti Bahasa">EN</button>
+<button aria-label="QR Portfolio" class="nav-tool-btn qr-trigger" onclick="openQRModal()" title="QR Portfolio"><i class="fa-solid fa-qrcode"></i></button>
+<button aria-label="Light / Dark Mode" class="nav-tool-btn theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Light / Dark Mode">
+<i class="fa-solid fa-moon theme-moon"></i><i class="fa-solid fa-sun theme-sun"></i>
+</button>
+<button class="admin-nav-trigger" id="adminToggleBtn" onclick="handleAdminButtonClick()">
+<i class="fa-solid fa-lock" id="adminBtnIcon"></i> <span id="adminToggleText">Login Admin</span>
+</button>
+</div>
+</div>
+</nav>
+<div class="mobile-nav-overlay" id="mobileNavOverlay" onclick="closeMobileNav()"></div>
+<aside aria-label="Navigasi mobile" class="mobile-side-nav" id="mobileSideNav">
+<div class="mobile-side-header">
+<div class="mobile-side-title"><i class="fa-solid fa-compass" style="color:var(--accent-cyan);margin-right:8px;"></i>Menu</div>
+<button aria-label="Tutup menu" class="mobile-side-close" onclick="closeMobileNav()"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<ul class="mobile-side-links">
+<li><a href="#hero" onclick="closeMobileNav(); scrollToTopSection('hero')"><i class="fa-solid fa-user"></i><span data-i18n="nav.about">Tentang</span></a></li>
+<li><a href="#projects" onclick="closeMobileNav()"><i class="fa-solid fa-diagram-project"></i><span data-i18n="nav.projects">Proyek</span></a></li>
+<li><a href="#docs" onclick="closeMobileNav()"><i class="fa-solid fa-images"></i><span data-i18n="nav.docs">Dokumentasi</span></a></li>
+<li><a href="#experience" onclick="closeMobileNav()"><i class="fa-solid fa-briefcase"></i><span data-i18n="nav.experience">Pengalaman</span></a></li>
+<li><a href="#skills" onclick="closeMobileNav()"><i class="fa-solid fa-code"></i><span data-i18n="nav.skills">Keahlian</span></a></li>
+<li><a href="#education" onclick="closeMobileNav()"><i class="fa-solid fa-graduation-cap"></i><span data-i18n="nav.education">Pendidikan</span></a></li>
+<li><a href="#growth" onclick="closeMobileNav()"><i class="fa-solid fa-arrow-trend-up"></i><span data-i18n="nav.growth">Growth</span></a></li>
+<li><a href="#contact" onclick="closeMobileNav()"><i class="fa-solid fa-envelope"></i><span data-i18n="nav.contact">Kontak</span></a></li>
+</ul>
+<div class="mobile-side-footer">Fathurrahman Firdaus · Portfolio</div>
+</aside>
+<section id="hero">
+<div class="container hero-grid">
+<div>
+<div class="hero-badge">
+<i class="fa-solid fa-circle"></i> <span id="heroBadgeText">Open for Job Opportunities &amp; Collaborations</span>
+</div>
+<h1 class="hero-title"><span id="heroGreetingText">Hi, Saya</span> <span id="heroNameText">Fathurrahman Firdaus</span></h1>
+<p class="hero-subtitle" id="heroSubtitleText"></p>
+<div class="hero-cta">
+<a class="btn-primary" href="#projects"><i class="fa-solid fa-layer-group"></i> <span data-i18n="hero.explore">Eksplor Portofolio</span></a>
+<a class="btn-secondary" href="#contact"><i class="fa-solid fa-envelope"></i> <span data-i18n="hero.contact">Hubungi Saya</span></a>
+<a class="btn-secondary" href="#" id="cvDownloadBtn" rel="noopener" style="display:none;" target="_blank"><i class="fa-solid fa-file-arrow-down"></i> Download CV</a>
+<button class="btn-secondary profile-edit-btn" onclick="openProfileModal()" style="display:none;"><i class="fa-solid fa-gear"></i> Edit Profil</button>
+</div>
+<div class="hero-socials">
+<a class="social-link" href="https://www.linkedin.com/in/fathurrahman-firdaus/" rel="noopener" target="_blank" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+<a class="social-link" href="#" id="githubSocialLink" rel="noopener" style="display:none;" target="_blank" title="GitHub"><i class="fa-brands fa-github"></i></a>
+<a class="social-link" href="mailto:fathurfirdaus32@gmail.com" title="Email"><i class="fa-solid fa-envelope"></i></a>
+</div>
+</div>
+<div class="profile-card">
+<div class="avatar-wrap">
+<div class="avatar-placeholder" id="avatarBox"><i class="fa-solid fa-user-astronaut"></i></div>
+<button class="avatar-edit-btn" onclick="openProfileModal()" title="Ganti Foto Profil"><i class="fa-solid fa-camera"></i></button>
+</div>
+<div class="profile-meta">
+<h3 id="profileCardName" style="font-size: 1.3rem; font-weight: 700;">Fathurrahman Firdaus</h3>
+<p id="profileCardRole" style="font-size: 0.9rem; color: var(--text-secondary);">Computer Engineering | IoT &amp; Embedded Enthusiast</p>
+</div>
+<div class="quick-stats" id="profileQuickStats"></div>
+</div>
+</div>
+</section>
+<section id="projects">
+<div class="container">
+<div class="section-header">
+<div><span class="section-tag" data-i18n="projects.tag">Featured Works</span><h2 class="section-title" data-i18n="projects.title">Proyek Unggulan</h2></div>
+<button class="btn-add-section" onclick="openAddModal('project')"><i class="fa-solid fa-plus"></i> Tambah Proyek</button>
+</div>
+<div class="projects-grid" id="projects-container"></div>
+</div>
+</section>
+<section id="docs" style="background: rgba(17, 24, 39, 0.4);">
+<div class="container">
+<div class="section-header">
+<div><span class="section-tag" data-i18n="docs.tag">Visual Gallery &amp; Logs</span><h2 class="section-title" data-i18n="docs.title">Dokumentasi &amp; Aktivitas</h2></div>
+<button class="btn-add-section" onclick="openAddModal('doc')"><i class="fa-solid fa-camera"></i> Tambah Dokumentasi</button>
+</div>
+<div class="filter-chips" id="docs-filters"></div>
+<div class="docs-grid" id="docs-container"></div>
+</div>
+</section>
+<section id="experience">
+<div class="container">
+<div class="section-header">
+<div><span class="section-tag" data-i18n="experience.tag">Career &amp; Leadership</span><h2 class="section-title" data-i18n="experience.title">Pengalaman Profesional &amp; Organisasi</h2></div>
+<button class="btn-add-section" onclick="openAddModal('exp')"><i class="fa-solid fa-plus"></i> Tambah Pengalaman</button>
+</div>
+<div class="timeline" id="experience-container"></div>
+</div>
+</section>
+<section id="skills" style="background: rgba(17, 24, 39, 0.4);">
+<div class="container">
+<div class="section-header">
+<div><span class="section-tag" data-i18n="skills.tag">Competencies</span><h2 class="section-title" data-i18n="skills.title">Keahlian &amp; Kemampuan</h2></div>
+<button class="btn-add-section" onclick="openAddModal('skill')"><i class="fa-solid fa-plus"></i> Tambah Skill Baru</button>
+</div>
+<div class="skills-grid" id="skills-container"></div>
+</div>
+</section>
+<section id="growth">
+<div class="container">
+<div class="section-header">
+<div><span class="section-tag" data-i18n="growth.tag">Growth</span><h2 class="section-title" data-i18n="growth.title">Currently Learning / Next Goal</h2></div>
+</div>
+<div class="growth-grid">
+<article class="growth-card">
+<div class="growth-icon"><i class="fa-solid fa-book-open"></i></div>
+<h3 data-i18n="growth.learningTitle">Currently Learning</h3>
+<p data-i18n="growth.learning">Memperdalam Python untuk data processing, geospatial data, dan workflow engineering yang dapat mendukung pengembangan sistem IoT dan intelligent systems.</p>
+</article>
+<article class="growth-card">
+<div class="growth-icon"><i class="fa-solid fa-bullseye"></i></div>
+<h3 data-i18n="growth.goalTitle">Next Goal</h3>
+<p data-i18n="growth.goal">Mengembangkan kemampuan menjadi Electronics / Embedded Engineer yang kuat di hardware debugging, firmware, automation, dan system integration.</p>
+</article>
+</div>
+</div>
+</section>
+<section id="education">
+<div class="container">
+<div class="edu-cert-grid">
+<div>
+<div class="section-header" style="margin-bottom: 20px;">
+<div><span class="section-tag" data-i18n="education.tag">Academic</span><h2 class="section-title" data-i18n="education.title" style="font-size: 1.6rem;">Pendidikan</h2></div>
+<button class="btn-add-section" onclick="openAddModal('edu')"><i class="fa-solid fa-plus"></i> Tambah</button>
+</div>
+<div id="education-container"></div>
+</div>
+<div>
+<div class="section-header" style="margin-bottom: 20px;">
+<div><span class="section-tag" data-i18n="cert.tag">Credentials</span><h2 class="section-title" data-i18n="cert.title" style="font-size: 1.6rem;">Sertifikasi &amp; Pelatihan</h2></div>
+<button class="btn-add-section" onclick="openAddModal('cert')"><i class="fa-solid fa-plus"></i> Tambah</button>
+</div>
+<div id="cert-container"></div>
+</div>
+</div>
+</div>
+</section>
+<section id="contact" style="background: rgba(17, 24, 39, 0.4);">
+<div class="container">
+<div class="section-header">
+<div><span class="section-tag" data-i18n="contact.tag">Get in Touch</span><h2 class="section-title" data-i18n="contact.title">Mari Terhubung</h2></div>
+</div>
+<div class="contact-grid">
+<div class="contact-card">
+<h3 data-i18n="contact.cardTitle">Open for Opportunities</h3>
+<p data-i18n="contact.cardDesc" style="color:var(--text-secondary);font-size:.9rem;margin-top:8px;">Recruiter atau collaborator dapat menghubungi saya langsung melalui form di samping.</p>
+<div class="contact-list">
+<div class="contact-item"><i class="fa-solid fa-envelope"></i> fathurfirdaus32@gmail.com</div>
+<div class="contact-item"><i class="fa-brands fa-linkedin"></i> linkedin.com/in/fathurrahman-firdaus</div>
+<div style="margin-top:18px;">
+<button class="btn-secondary" onclick="openQRModal()"><i class="fa-solid fa-qrcode"></i> QR Portfolio</button>
+</div>
+</div>
+</div>
+<div class="contact-card">
+<form id="contactForm" onsubmit="handleContactSubmit(event)">
+<div class="form-group"><label data-i18n="contact.name">Nama</label><input class="form-control" id="contact-name" required=""/></div>
+<div class="form-group"><label data-i18n="contact.email">Email</label><input class="form-control" id="contact-email" required="" type="email"/></div>
+<div class="form-group"><label data-i18n="contact.subject">Subject</label><input class="form-control" id="contact-subject" required=""/></div>
+<div class="form-group"><label data-i18n="contact.message">Pesan</label><textarea class="form-control" id="contact-message" required=""></textarea></div>
+<button class="btn-primary form-btn-submit" id="contactSubmitBtn"><i class="fa-solid fa-paper-plane"></i> <span data-i18n="contact.send">Kirim Pesan</span></button>
+<p class="form-success" id="contactSuccess"></p>
+<p class="form-hint" data-i18n="contact.hint">Form ini menggunakan EmailJS. Isi konfigurasi di bagian JavaScript sebelum dipakai production.</p>
+</form>
+</div>
+</div>
+</div>
+</section>
+<div class="modal-overlay" id="modal-qr">
+<div class="modal-box qr-box" style="max-width:360px;">
+<div class="modal-header"><h3 data-i18n="qr.title">QR Code Portfolio</h3><button class="modal-close" onclick="closeModal('modal-qr')">×</button></div>
+<img alt="QR Code Portfolio" id="portfolioQR"/>
+<p id="qrUrl" style="font-size:.78rem;color:var(--text-muted);margin-top:12px;word-break:break-all;"></p>
+<div class="feature-actions">
+<button class="btn-primary" onclick="downloadQR()"><i class="fa-solid fa-download"></i> Download QR</button>
+</div>
+</div>
+</div>
+<footer style="padding: 34px 0; border-top: 1px solid var(--border-color); text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+<div class="container">
+<div class="footer-counter" style="display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--border-color);background:var(--bg-glass);border-radius:12px;margin-bottom:14px;">
+<i class="fa-solid fa-eye" style="color:var(--accent-cyan);"></i>
+<span data-i18n="counter.label">Portfolio Views</span>
+<strong id="viewCounter" style="color:var(--text-primary);font-family:'JetBrains Mono',monospace;">—</strong>
+</div>
+<p>© 2026 Fathurrahman Firdaus.</p>
+</div>
+</footer>
+<!-- Login Modal -->
+<div class="modal-overlay" id="modal-login">
+<div class="modal-box" style="max-width: 400px;">
+<div class="modal-header">
+<h3>Login Admin</h3>
+<button class="modal-close" onclick="closeModal('modal-login')">×</button>
+</div>
+<form onsubmit="handleLogin(event)">
+<div class="form-group">
+<label>Email</label>
+<input class="form-control" id="login-email" placeholder="admin@email.com" required="" type="email"/>
+</div>
+<div class="form-group">
+<label>Password</label>
+<input class="form-control" id="login-password" placeholder="••••••••" required="" type="password"/>
+</div>
+<p class="form-error" id="login-error"></p>
+<button class="btn-primary form-btn-submit" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Masuk</button>
+<p class="form-hint">Hanya akun admin terdaftar di Firebase Authentication yang bisa masuk dan mengedit konten.</p>
+</form>
+</div>
+</div>
+<!-- Generic form modals: fields are shown/hidden per type via JS, reused for add & edit -->
+<div class="modal-overlay" id="modal-project">
+<div class="modal-box">
+<div class="modal-header"><h3 id="project-modal-title">Tambah Proyek</h3><button class="modal-close" onclick="closeModal('modal-project')">×</button></div>
+<form onsubmit="handleSaveProject(event)">
+<input id="p-id" type="hidden"/>
+<div class="form-group"><label>Kategori / Tag Proyek</label><input class="form-control" id="p-badge" placeholder="Contoh: Final Project / IoT Capstone" required="" type="text"/></div>
+<div class="form-group"><label>Judul Proyek</label><input class="form-control" id="p-title" placeholder="Contoh: Smart Solar Load System" required="" type="text"/></div>
+<div class="form-group"><label>Deskripsi Proyek</label><textarea class="form-control" id="p-desc" placeholder="Jelaskan fungsionalitas dan peran Anda..." required=""></textarea></div>
+<div class="form-group"><label>Teknologi / Tools (pisahkan dengan koma)</label><input class="form-control" id="p-tech" placeholder="ESP32, Firebase, Machine Learning, C++" required="" type="text"/></div>
+<div class="form-group"><label>Link Demo (opsional)</label><input class="form-control" id="p-demo" placeholder="https://..." type="url"/></div>
+<div class="form-group"><label>Link GitHub (opsional)</label><input class="form-control" id="p-github" placeholder="https://github.com/..." type="url"/></div>
+<button class="btn-primary form-btn-submit" type="submit">Simpan Proyek</button>
+</form>
+</div>
+</div>
+<div class="modal-overlay" id="modal-doc">
+<div class="modal-box">
+<div class="modal-header"><h3 id="doc-modal-title">Tambah Dokumentasi</h3><button class="modal-close" onclick="closeModal('modal-doc')">×</button></div>
+<form onsubmit="handleSaveDoc(event)">
+<input id="d-id" type="hidden"/>
+<div class="form-group"><label>Kategori Aktivitas</label><input class="form-control" id="d-category" placeholder="Contoh: Field Testing / Workshop / Riset" required="" type="text"/></div>
+<div class="form-group"><label>Judul Kegiatan / Perangkat</label><input class="form-control" id="d-title" placeholder="Contoh: Instalasi Sensor AWOS di BMKG" required="" type="text"/></div>
+<div class="form-group">
+<label>URL Gambar atau Upload Foto</label>
+<input class="form-control" id="d-img-url" placeholder="https://images.unsplash.com/... atau kosongkan jika upload" type="url"/>
+<input accept="image/*" class="form-control" id="d-img-file" style="margin-top: 8px;" type="file"/>
+<p class="form-hint">Untuk penyimpanan Firebase, disarankan pakai URL gambar (mis. hasil upload ke Firebase Storage/Imgur) — file base64 besar akan lambat disinkronkan.</p>
+</div>
+<div class="form-group"><label>Keterangan / Caption Dokumentasi</label><textarea class="form-control" id="d-caption" placeholder="Ceritakan detail aktivitas atau foto ini..." required=""></textarea></div>
+<button class="btn-primary form-btn-submit" type="submit">Simpan Dokumentasi</button>
+</form>
+</div>
+</div>
+<div class="modal-overlay" id="modal-exp">
+<div class="modal-box">
+<div class="modal-header"><h3 id="exp-modal-title">Tambah Pengalaman</h3><button class="modal-close" onclick="closeModal('modal-exp')">×</button></div>
+<form onsubmit="handleSaveExp(event)">
+<input id="e-id" type="hidden"/>
+<div class="form-group"><label>Posisi / Role</label><input class="form-control" id="e-role" placeholder="Contoh: IoT Engineer Intern" required="" type="text"/></div>
+<div class="form-group"><label>Instansi / Perusahaan / Organisasi</label><input class="form-control" id="e-company" placeholder="Contoh: Yayasan LEBIH" required="" type="text"/></div>
+<div class="form-group"><label>Periode Waktu</label><input class="form-control" id="e-date" placeholder="Contoh: Agu 2025 - Jun 2026" required="" type="text"/></div>
+<div class="form-group"><label>Poin Aktivitas / Tugas (satu poin per baris)</label><textarea class="form-control" id="e-desc" placeholder="Perakitan modul hardware sensor
+Implementasi komunikasi Firebase real-time" required=""></textarea></div>
+<button class="btn-primary form-btn-submit" type="submit">Simpan Pengalaman</button>
+</form>
+</div>
+</div>
+<div class="modal-overlay" id="modal-skill">
+<div class="modal-box">
+<div class="modal-header"><h3>Tambah Keahlian (Skill)</h3><button class="modal-close" onclick="closeModal('modal-skill')">×</button></div>
+<form onsubmit="handleSaveSkill(event)">
+<div class="form-group">
+<label>Pilih Kategori Keahlian</label>
+<select class="form-control" id="s-category" required="">
+<option value="Hardware &amp; Embedded">Hardware &amp; Embedded</option>
+<option value="IoT, Cloud &amp; Data">IoT, Cloud &amp; Data</option>
+<option value="Programming &amp; Tools">Programming &amp; Tools</option>
+<option value="Leadership &amp; Soft Skills">Leadership &amp; Soft Skills</option>
+</select>
+</div>
+<div class="form-group"><label>Nama Skill / Tools</label><input class="form-control" id="s-name" placeholder="Contoh: STM32 / FreeRTOS / Next.js" required="" type="text"/></div>
+<button class="btn-primary form-btn-submit" type="submit">Simpan Skill</button>
+</form>
+</div>
+</div>
+<div class="modal-overlay" id="modal-edu">
+<div class="modal-box">
+<div class="modal-header"><h3 id="edu-modal-title">Tambah Riwayat Pendidikan</h3><button class="modal-close" onclick="closeModal('modal-edu')">×</button></div>
+<form onsubmit="handleSaveEdu(event)">
+<input id="edu-id" type="hidden"/>
+<div class="form-group"><label>Institusi Pendidikan</label><input class="form-control" id="edu-inst" placeholder="Contoh: Politeknik Elektronika Negeri Surabaya" required="" type="text"/></div>
+<div class="form-group"><label>Jurusan / Gelar</label><input class="form-control" id="edu-degree" placeholder="Contoh: Sarjana Terapan Teknik Komputer" required="" type="text"/></div>
+<div class="form-group"><label>Periode Waktu</label><input class="form-control" id="edu-period" placeholder="Contoh: 2022 - 2026" required="" type="text"/></div>
+<div class="form-group"><label>IPK / Nilai Rata-rata</label><input class="form-control" id="edu-grade" placeholder="Contoh: IPK: 3.64 / 4.00" required="" type="text"/></div>
+<div class="form-group"><label>Fokus Studi / Keterangan (Opsional)</label><input class="form-control" id="edu-desc" placeholder="Contoh: Embedded Systems, Machine Learning" type="text"/></div>
+<button class="btn-primary form-btn-submit" type="submit">Simpan Pendidikan</button>
+</form>
+</div>
+</div>
+<div class="modal-overlay" id="modal-cert">
+<div class="modal-box">
+<div class="modal-header"><h3 id="cert-modal-title">Tambah Sertifikasi / Pelatihan</h3><button class="modal-close" onclick="closeModal('modal-cert')">×</button></div>
+<form onsubmit="handleSaveCert(event)">
+<input id="c-id" type="hidden"/>
+<div class="form-group"><label>Nama Sertifikat / Pelatihan</label><input class="form-control" id="c-title" placeholder="Contoh: Pelatihan K3 Listrik" required="" type="text"/></div>
+<div class="form-group"><label>Lembaga Penerbit &amp; Tahun</label><input class="form-control" id="c-issuer" placeholder="Contoh: BPVP Sidoarjo | 2026" required="" type="text"/></div>
+<button class="btn-primary form-btn-submit" type="submit">Simpan Sertifikasi</button>
+</form>
+</div>
+</div>
+<div class="modal-overlay" id="modal-profile">
+<div class="modal-box">
+<div class="modal-header"><h3>Edit Profil / Beranda</h3><button class="modal-close" onclick="closeModal('modal-profile')">×</button></div>
+<form onsubmit="handleSaveProfile(event)">
+<div class="form-group">
+<label>Foto Profil</label>
+<input class="form-control" id="pf-avatar-url" placeholder="https://... (URL foto)" type="url"/>
+<input accept="image/*" class="form-control" id="pf-avatar-file" style="margin-top: 8px;" type="file"/>
+<p class="form-hint">Isi URL atau pilih file. URL lebih ringan untuk Firebase.</p>
+</div>
+<div class="form-group">
+<label>Badge / Status</label>
+<input class="form-control" id="pf-badge-id" placeholder="Bahasa Indonesia" type="text"/>
+<input class="form-control" id="pf-badge-en" placeholder="English" style="margin-top:8px;" type="text"/>
+</div>
+<div class="form-group">
+<label>Judul Beranda</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+<input class="form-control" id="pf-greeting-id" placeholder="Hi, Saya" type="text"/>
+<input class="form-control" id="pf-greeting-en" placeholder="Hi, I'm" type="text"/>
+</div>
+<input class="form-control" id="pf-name" placeholder="Nama lengkap" style="margin-top:8px;" type="text"/>
+</div>
+<div class="form-group">
+<label>Deskripsi Beranda</label>
+<textarea class="form-control" id="pf-subtitle-id" placeholder="Deskripsi Bahasa Indonesia. Gunakan **teks** untuk membuat teks tebal." rows="4"></textarea>
+<textarea class="form-control" id="pf-subtitle-en" placeholder="English description. Use **text** for bold text." rows="4" style="margin-top:8px;"></textarea>
+<p class="form-hint">Contoh: Fresh Graduate Teknik Komputer dari **PENS**. Fokus pada **IoT**, **Embedded Systems**, dan **Machine Learning**.</p>
+</div>
+<div class="form-group">
+<label>Profil di Kotak Kanan</label>
+<input class="form-control" id="pf-card-name" placeholder="Nama di kartu" type="text"/>
+<input class="form-control" id="pf-card-role-id" placeholder="Keterangan kartu (ID)" style="margin-top:8px;" type="text"/>
+<input class="form-control" id="pf-card-role-en" placeholder="Card description (EN)" style="margin-top:8px;" type="text"/>
+</div>
+<div class="form-group">
+<label>4 Kotak Informasi</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+<div><input class="form-control" id="pf-stat1-value" placeholder="Nilai 1"/><input class="form-control" id="pf-stat1-id" placeholder="Label 1 ID" style="margin-top:6px;"/><input class="form-control" id="pf-stat1-en" placeholder="Label 1 EN" style="margin-top:6px;"/></div>
+<div><input class="form-control" id="pf-stat2-value" placeholder="Nilai 2"/><input class="form-control" id="pf-stat2-id" placeholder="Label 2 ID" style="margin-top:6px;"/><input class="form-control" id="pf-stat2-en" placeholder="Label 2 EN" style="margin-top:6px;"/></div>
+<div><input class="form-control" id="pf-stat3-value" placeholder="Nilai 3"/><input class="form-control" id="pf-stat3-id" placeholder="Label 3 ID" style="margin-top:6px;"/><input class="form-control" id="pf-stat3-en" placeholder="Label 3 EN" style="margin-top:6px;"/></div>
+<div><input class="form-control" id="pf-stat4-value" placeholder="Nilai 4"/><input class="form-control" id="pf-stat4-id" placeholder="Label 4 ID" style="margin-top:6px;"/><input class="form-control" id="pf-stat4-en" placeholder="Label 4 EN" style="margin-top:6px;"/></div>
+</div>
+</div>
+<div class="form-group">
+<label>Link Download CV (PDF)</label>
+<input class="form-control" id="pf-cv-url" placeholder="https://..." type="url"/>
+</div>
+<div class="form-group">
+<label>Link GitHub</label>
+<input class="form-control" id="pf-github-url" placeholder="https://github.com/username" type="url"/>
+</div>
+<button class="btn-primary form-btn-submit" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan Beranda</button>
+</form>
+</div>
+</div>
+<!-- Lightbox -->
+<div class="lightbox-overlay" id="lightbox">
+<button class="lightbox-close" onclick="closeLightbox()">×</button>
+<img alt="" id="lightbox-img" src=""/>
+<p class="lightbox-caption" id="lightbox-caption"></p>
+</div>
+<div class="toast-stack" id="toastStack"></div>
+<!-- ==================== FIREBASE SETUP ====================
+      Portofolio ini pakai Firebase Realtime Database (data publik, sinkron ke semua pengunjung)
+      + Firebase Authentication (email/password) untuk gerbang admin yang sungguhan.
+
+      Cara setup (mirip proyek Smart Solar Dashboard kamu):
+      1. Buka https://console.firebase.google.com -> buat project baru (atau pakai yang lama).
+      2. Aktifkan "Realtime Database" (mode locked/production), region terserah (mis. asia-southeast1).
+      3. Aktifkan "Authentication" -> sign-in method "Email/Password" -> tambahkan 1 user admin (email+password kamu sendiri).
+      4. Di Project Settings -> General -> "Your apps" -> tambah Web App -> copy config object, tempel di firebaseConfig di bawah.
+      5. Set Realtime Database Rules seperti ini (read publik, write hanya untuk UID admin kamu):
+
+         {
+           "rules": {
+             "portfolioData": {
+               ".read": true,
+               ".write": "auth != null && auth.uid === 'GANTI_DENGAN_UID_ADMIN_KAMU'"
+             },
+             "portfolioStats": {
+               "views": {
+                 ".read": true,
+                 ".write": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+               }
+             }
+           }
+         }
+
+         (UID admin bisa dilihat di Authentication -> Users setelah kamu buat akunnya)
+
+      Kalau firebaseConfig di bawah belum diisi (masih placeholder), situs otomatis jalan di
+      "Mode Pratinjau Lokal": data disimpan di localStorage browser ini saja (TIDAK sinkron ke
+      pengunjung lain) — supaya kamu tetap bisa lihat preview UI tanpa setup Firebase dulu.
+    ============================================================= -->
+
+
+
+
+
+
+    <!-- Refactored: CSS/JS separated for maintainability. -->
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/features.js"></script>
+</body>
+</html>
