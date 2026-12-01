@@ -25,29 +25,43 @@
                   caption: "Memimpin koordinasi 7 divisi pengurus HMCE dalam menyusun program kerja inovasi teknologi dan kolaborasi mahasiswa." }
             ],
             experiences: [
-                { id: 1, role: "Research and Development Intern", company: "Yayasan LEBIH (Lingkaran Energi Bumi Indonesia Hijau)", date: "Agu 2025 – Jun 2026",
+                { id: 1, category: "Work Experience", role: "Fullstack Engineer Intern", company: "PT Dwara Artha Digital | Sidoarjo", date: "Oct 2026 – Present",
+                  bullets: [
+                      "Developed website front-end interfaces using AI-assisted coding tools.",
+                      "Integrated front-end components with backend systems to support website functionality.",
+                      "Collaborated through GitHub repositories to support code integration and development workflows."
+                  ] },
+                { id: 2, category: "Work Experience", role: "Research and Development Intern", company: "Yayasan LEBIH (Lingkaran Energi Bumi Indonesia Hijau)", date: "Agu 2025 – Jun 2026",
                   bullets: ["Perakitan, instalasi, dan pemeliharaan hardware IoT untuk pemantauan melon dan sawi.", "Integrasi sensor, pengujian firmware ESP32, dan troubleshooting kestabilan real-time data."] },
-                { id: 2, role: "Ketua Himpunan Mahasiswa (Head of HMCE)", company: "Himpunan Mahasiswa Computer Engineering - PENS", date: "Jan 2025 – Mar 2026",
-                  bullets: ["Memimpin 7 departemen dengan 60 fungsionaris aktif dalam program kerja tahunan.", "Mengambil keputusan strategis dan membangun relasi kolaborasi institusi."] },
-                { id: 3, role: "Technical / Support Engineer Intern", company: "Stasiun Meteorologi Kelas I Juanda - BMKG", date: "Jan 2025 – Jun 2025",
-                  bullets: ["Pemeliharaan operasional alat observasi: LLWAS, AWOS, Weather Radar, dan Barometer Digital.", "Monitoring rutin sistem keselamatan penerbangan bandara."] }
+                { id: 3, category: "Work Experience", role: "Technician/Support Engineer", company: "Stasiun Meteorologi Kelas I Juanda BMKG | Sidoarjo", date: "Jan – Jun 2025",
+                  bullets: [
+                      "Supported and maintained meteorological observation equipment, including LLWAS, AWOS, weather radar, weather display systems, and digital barometers.",
+                      "Conducted daily equipment monitoring to support reliable meteorological observations and aviation safety."
+                  ] },
+                { id: 4, category: "Organizational", role: "Head of HMCE", company: "HMCE (Himpunan Mahasiswa Computer Engineering) - PENS", date: "2025 – 2026",
+                  bullets: ["Led and coordinated cross-functional organizational programs, made strategic decisions, and maintained communication with internal and external stakeholders."] },
+                { id: 5, category: "Organizational", role: "Media & Information Division", company: "Generasi Baru Indonesia (GENBI) PENS", date: "2024 – 2025",
+                  bullets: ["Designed promotional materials and managed documentation for organizational events and activities."] },
+                { id: 6, category: "Organizational", role: "Media and Information Staff", company: "HMCE (Himpunan Mahasiswa Computer Engineering) - PENS", date: "2023 – 2024",
+                  bullets: ["Managed organizational social media and created promotional content to strengthen audience engagement and organizational visibility."] }
             ],
             skills: {
-                "Hardware & Embedded": ["ESP32", "Arduino IDE", "Sensor Interfacing", "UART / I2C / SPI", "Digital Electronics", "Hardware Diagnostics"],
-                "IoT, Cloud & Data": ["Firebase RTDB", "Real-time Data Acquisition", "Machine Learning", "Cloud Integration", "Telemetry"],
-                "Programming & Tools": ["C / C++", "Python (Basic)", "VS Code", "Git / GitHub", "Network Administration"],
-                "Leadership & Soft Skills": ["Strategic Leadership", "Public Speaking", "Teamwork", "Problem Solving", "Adaptability"]
+                "Embedded Systems & IoT": ["ESP32", "Arduino IDE", "Sensor Integration", "IoT & Cloud Integration", "Firebase Realtime Database", "UART"],
+                "Programming Language & Tools": ["C", "C++", "Python (Basic)", "VS Code", "Git / GitHub"],
+                "Languages": ["English (Intermediate)", "Indonesian (Native)"]
             },
             education: [
-                { id: 1, inst: "Politeknik Elektronika Negeri Surabaya (PENS)", degree: "Sarjana Terapan Teknik Komputer (D4)", period: "2022 – 2026",
-                  grade: "IPK: 3.64 / 4.00", desc: "Fokus: Embedded Systems, Sensors & Actuators, Intelligent Systems, Robotics & Automation." },
+                { id: 1, inst: "Politeknik Elektronika Negeri Surabaya | Surabaya", degree: "Bachelor of Applied Science in Computer Engineering (S.Tr.T.Kom)", period: "2022 – 2026",
+                  grade: "GPA: 3.64 / 4.00", desc: "Relevant Courseworks: Embedded Systems, Sensors and Actuators, Intelligent Systems, Robotics and Automation, Computer Networks\nAwards: Bank Indonesia Scholarship Awardee (GenBI) Politeknik Elektronika Negeri Surabaya 2024/2025" },
                 { id: 2, inst: "SMK Negeri 1 Tuban", degree: "Teknik Komputer dan Jaringan (TKJ)", period: "2019 – 2022",
                   grade: "Nilai Rata-rata: 88.13", desc: "Network System & Infrastructure Administration." }
             ],
             certifications: [
-                { id: 1, title: "Sertifikat Kompetensi BNSP - JSQO & CRM", issuer: "Badan Nasional Sertifikasi Profesi (BNSP) | 2024" },
-                { id: 2, title: "Pelatihan K3 Listrik (Electrical OSH Awareness)", issuer: "BPVP Sidoarjo / Kemnaker RI | 2026" },
-                { id: 3, title: "BEM PENS Leadership School & LKMM-TD", issuer: "Politeknik Elektronika Negeri Surabaya | 2023 - 2024" }
+                { id: 1, title: "Electrical Occupational Safety and Health (K3) Awareness Training", issuer: "BPVP Sidoarjo & Kemnaker RI | 2026" },
+                { id: 2, title: "IBM Skillsbuild University Education in IT (AI Agent for Programming)", issuer: "IBM & Hactiv8 Indonesia | 2026" },
+                { id: 3, title: "IBM Skillsbuild University Education in Data (AI Agent for Data Analysis)", issuer: "IBM & Hactiv8 Indonesia | 2026" },
+                { id: 4, title: "Maju Bareng AI for Work & Career Readiness with Google AI Products", issuer: "Hactiv8 Indonesia | 2026" },
+                { id: 5, title: "Sertifikat Kompetensi BNSP - JSQO & CRM", issuer: "Badan Nasional Sertifikasi Profesi (BNSP) | 2024" }
             ],
             profile: {
                 avatarUrl: "", cvUrl: "", githubUrl: "",

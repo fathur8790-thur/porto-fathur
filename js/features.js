@@ -100,6 +100,7 @@
             document.documentElement.lang = currentLang;
             if (typeof renderProfile === 'function' && dataCache && dataCache.profile) renderProfile();
             if (typeof renderDocs === 'function' && dataCache && dataCache.docs) renderDocs();
+            if (typeof renderExperiences === 'function' && dataCache && dataCache.experiences) renderExperiences();
         }
         function toggleLanguage() {
             currentLang = currentLang === 'id' ? 'en' : 'id';

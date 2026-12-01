@@ -136,6 +136,7 @@
 <div><span class="section-tag" data-i18n="experience.tag">Career &amp; Leadership</span><h2 class="section-title" data-i18n="experience.title">Pengalaman Profesional &amp; Organisasi</h2></div>
 <button class="btn-add-section" onclick="openAddModal('exp')"><i class="fa-solid fa-plus"></i> Tambah Pengalaman</button>
 </div>
+<div class="filter-chips" id="experience-filters"></div>
 <div class="timeline" id="experience-container"></div>
 </div>
 </section>
@@ -299,11 +300,21 @@
 <div class="modal-header"><h3 id="exp-modal-title">Tambah Pengalaman</h3><button class="modal-close" onclick="closeModal('modal-exp')">×</button></div>
 <form onsubmit="handleSaveExp(event)">
 <input id="e-id" type="hidden"/>
-<div class="form-group"><label>Posisi / Role</label><input class="form-control" id="e-role" placeholder="Contoh: IoT Engineer Intern" required="" type="text"/></div>
-<div class="form-group"><label>Instansi / Perusahaan / Organisasi</label><input class="form-control" id="e-company" placeholder="Contoh: Yayasan LEBIH" required="" type="text"/></div>
-<div class="form-group"><label>Periode Waktu</label><input class="form-control" id="e-date" placeholder="Contoh: Agu 2025 - Jun 2026" required="" type="text"/></div>
-<div class="form-group"><label>Poin Aktivitas / Tugas (satu poin per baris)</label><textarea class="form-control" id="e-desc" placeholder="Perakitan modul hardware sensor
-Implementasi komunikasi Firebase real-time" required=""></textarea></div>
+<div class="form-group">
+<label>Kategori Pengalaman</label>
+<input class="form-control" id="e-category" list="exp-category-list" placeholder="Pilih atau ketik kategori (mis: Work Experience / Organizational)" required="" type="text" value="Work Experience"/>
+<datalist id="exp-category-list">
+<option value="Work Experience"></option>
+<option value="Organizational"></option>
+<option value="Internship"></option>
+<option value="Volunteering"></option>
+</datalist>
+</div>
+<div class="form-group"><label>Posisi / Role</label><input class="form-control" id="e-role" placeholder="Contoh: Fullstack Engineer Intern" required="" type="text"/></div>
+<div class="form-group"><label>Instansi / Perusahaan / Organisasi</label><input class="form-control" id="e-company" placeholder="Contoh: PT Dwara Artha Digital | Sidoarjo" required="" type="text"/></div>
+<div class="form-group"><label>Periode Waktu</label><input class="form-control" id="e-date" placeholder="Contoh: Oct 2026 – Present" required="" type="text"/></div>
+<div class="form-group"><label>Poin Aktivitas / Tugas (satu poin per baris)</label><textarea class="form-control" id="e-desc" placeholder="Developed website front-end interfaces...
+Integrated front-end components with backend systems..." required=""></textarea></div>
 <button class="btn-primary form-btn-submit" type="submit">Simpan Pengalaman</button>
 </form>
 </div>
@@ -313,15 +324,19 @@ Implementasi komunikasi Firebase real-time" required=""></textarea></div>
 <div class="modal-header"><h3>Tambah Keahlian (Skill)</h3><button class="modal-close" onclick="closeModal('modal-skill')">×</button></div>
 <form onsubmit="handleSaveSkill(event)">
 <div class="form-group">
-<label>Pilih Kategori Keahlian</label>
-<select class="form-control" id="s-category" required="">
-<option value="Hardware &amp; Embedded">Hardware &amp; Embedded</option>
-<option value="IoT, Cloud &amp; Data">IoT, Cloud &amp; Data</option>
-<option value="Programming &amp; Tools">Programming &amp; Tools</option>
-<option value="Leadership &amp; Soft Skills">Leadership &amp; Soft Skills</option>
-</select>
+<label>Kategori Keahlian (Pilih atau Ketik Kategori Baru)</label>
+<input class="form-control" id="s-category" list="skill-category-list" placeholder="Contoh: Embedded Systems &amp; IoT / Languages" required="" type="text"/>
+<datalist id="skill-category-list">
+<option value="Embedded Systems &amp; IoT"></option>
+<option value="Programming Language &amp; Tools"></option>
+<option value="Languages"></option>
+<option value="Hardware &amp; Embedded"></option>
+<option value="IoT, Cloud &amp; Data"></option>
+<option value="Leadership &amp; Soft Skills"></option>
+</datalist>
+<p class="form-hint">Jika mengetik nama kategori yang belum ada, kategori baru akan otomatis ditambahkan ke tampilan web.</p>
 </div>
-<div class="form-group"><label>Nama Skill / Tools</label><input class="form-control" id="s-name" placeholder="Contoh: STM32 / FreeRTOS / Next.js" required="" type="text"/></div>
+<div class="form-group"><label>Nama Skill / Tools (bisa lebih dari satu, pisahkan dengan koma)</label><input class="form-control" id="s-name" placeholder="Contoh: ESP32, Arduino IDE, UART" required="" type="text"/></div>
 <button class="btn-primary form-btn-submit" type="submit">Simpan Skill</button>
 </form>
 </div>
@@ -331,11 +346,12 @@ Implementasi komunikasi Firebase real-time" required=""></textarea></div>
 <div class="modal-header"><h3 id="edu-modal-title">Tambah Riwayat Pendidikan</h3><button class="modal-close" onclick="closeModal('modal-edu')">×</button></div>
 <form onsubmit="handleSaveEdu(event)">
 <input id="edu-id" type="hidden"/>
-<div class="form-group"><label>Institusi Pendidikan</label><input class="form-control" id="edu-inst" placeholder="Contoh: Politeknik Elektronika Negeri Surabaya" required="" type="text"/></div>
-<div class="form-group"><label>Jurusan / Gelar</label><input class="form-control" id="edu-degree" placeholder="Contoh: Sarjana Terapan Teknik Komputer" required="" type="text"/></div>
-<div class="form-group"><label>Periode Waktu</label><input class="form-control" id="edu-period" placeholder="Contoh: 2022 - 2026" required="" type="text"/></div>
-<div class="form-group"><label>IPK / Nilai Rata-rata</label><input class="form-control" id="edu-grade" placeholder="Contoh: IPK: 3.64 / 4.00" required="" type="text"/></div>
-<div class="form-group"><label>Fokus Studi / Keterangan (Opsional)</label><input class="form-control" id="edu-desc" placeholder="Contoh: Embedded Systems, Machine Learning" type="text"/></div>
+<div class="form-group"><label>Institusi Pendidikan</label><input class="form-control" id="edu-inst" placeholder="Contoh: Politeknik Elektronika Negeri Surabaya | Surabaya" required="" type="text"/></div>
+<div class="form-group"><label>Jurusan / Gelar</label><input class="form-control" id="edu-degree" placeholder="Contoh: Bachelor of Applied Science in Computer Engineering (S.Tr.T.Kom)" required="" type="text"/></div>
+<div class="form-group"><label>Periode Waktu</label><input class="form-control" id="edu-period" placeholder="Contoh: 2022 – 2026" required="" type="text"/></div>
+<div class="form-group"><label>IPK / Nilai Rata-rata</label><input class="form-control" id="edu-grade" placeholder="Contoh: GPA: 3.64 / 4.00" required="" type="text"/></div>
+<div class="form-group"><label>Courseworks / Awards / Keterangan (Opsional, bisa multi-baris)</label><textarea class="form-control" id="edu-desc" placeholder="Relevant Courseworks: Embedded Systems, Sensors and Actuators...
+Awards: Bank Indonesia Scholarship Awardee (GenBI)..." rows="3"></textarea></div>
 <button class="btn-primary form-btn-submit" type="submit">Simpan Pendidikan</button>
 </form>
 </div>
@@ -413,26 +429,43 @@ Implementasi komunikasi Firebase real-time" required=""></textarea></div>
 <div class="modal-overlay" id="modal-cv-autofill">
 <div class="modal-box" style="max-width: 780px;">
 <div class="modal-header">
-<h3><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-cyan);margin-right:8px;"></i>Auto-Fill Portofolio dari CV (PDF)</h3>
+<h3><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent-cyan);margin-right:8px;"></i>Auto-Fill Portofolio (CV PDF &amp; Profil LinkedIn)</h3>
 <button class="modal-close" onclick="closeModal('modal-cv-autofill')">×</button>
 </div>
 <div class="cv-autofill-body">
-<div class="form-group">
-<label>Gemini API Key <span style="font-weight:400;color:var(--text-muted);">(Opsional — kosongkan untuk mode Smart Parser Lokal)</span></label>
-<div class="api-key-row">
-<input autocomplete="off" class="form-control" id="cv-gemini-key" placeholder="Masukkan API Key dari Google AI Studio (AQ.Ab8... / AIzaSy...)" type="password"/>
-<button class="btn-secondary" onclick="toggleGeminiKeyVisibility()" title="Tampilkan / Sembunyikan API Key" type="button"><i class="fa-solid fa-eye" id="cvKeyEyeIcon"></i></button>
+<div class="cv-source-tabs">
+<button class="cv-source-tab active" id="tabBtnPdf" onclick="switchCVSourceTab('pdf')" type="button">
+<i class="fa-solid fa-file-pdf"></i> Upload PDF (CV ATS / LinkedIn PDF)
+</button>
+<button class="cv-source-tab" id="tabBtnText" onclick="switchCVSourceTab('text')" type="button">
+<i class="fa-brands fa-linkedin"></i> Paste Teks (Profil LinkedIn / CV)
+</button>
 </div>
-<p class="form-hint">Salin API Key dari <a href="https://aistudio.google.com/apikey" rel="noopener" style="color:var(--accent-cyan);" target="_blank">Google AI Studio</a> (klik ikon Copy di sebelah kanan key Anda), atau <strong>biarkan kosong</strong> untuk mengekstrak langsung dengan Smart PDF Parser lokal.</p>
-</div>
+<div id="cvSourcePdfPane">
 <div class="form-group">
-<label>Upload File CV Terbaru (PDF — Bahasa Indonesia / Inggris)</label>
+<label>Upload File PDF (CV Terbaru atau Hasil "Save to PDF" dari LinkedIn)</label>
 <label class="cv-upload-dropzone" for="cv-pdf-input" id="cvDropzone">
 <input accept="application/pdf,.pdf" id="cv-pdf-input" onchange="handleCVFileSelect(event)" style="display:none;" type="file"/>
 <div class="cv-dropzone-icon"><i class="fa-solid fa-file-pdf"></i></div>
-<div class="cv-dropzone-text" id="cvFileLabel">Klik atau tarik file <strong>CV (.pdf)</strong> ke sini</div>
-<div class="cv-dropzone-sub" id="cvFileMeta">Mendukung CV Bahasa Indonesia maupun Bahasa Inggris (ATS / 1-2 kolom)</div>
+<div class="cv-dropzone-text" id="cvFileLabel">Klik atau tarik file <strong>CV / LinkedIn (.pdf)</strong> ke sini</div>
+<div class="cv-dropzone-sub" id="cvFileMeta">Otomatis mendeteksi Education, Project, Work &amp; Organizational Experience, Certifications, dan Dynamic Skills</div>
 </label>
+</div>
+</div>
+<div id="cvSourceTextPane" style="display:none;">
+<div class="form-group">
+<label>Tempel (Paste) Teks dari Halaman Profil LinkedIn atau Dokumen CV</label>
+<textarea class="form-control" id="cv-raw-text-input" placeholder="Salin (Ctrl+A lalu Ctrl+C) isi halaman profil LinkedIn atau dokumen CV Anda, lalu tempel (Ctrl+V) di sini..." rows="6"></textarea>
+<p class="form-hint">Tips LinkedIn: Anda juga bisa klik tombol <strong>More / Lainnya → Save to PDF</strong> di profil LinkedIn Anda lalu upload file PDF-nya pada tab di samping.</p>
+</div>
+</div>
+<div class="form-group">
+<label>Gemini API Key <span style="font-weight:400;color:var(--text-muted);">(Opsional — kosongkan untuk mode Smart Parser Lokal)</span></label>
+<div class="api-key-row">
+<input autocomplete="off" class="form-control" id="cv-gemini-key" placeholder="Opsional: Masukkan API Key Google AI Studio, atau biarkan kosong" type="password"/>
+<button class="btn-secondary" onclick="toggleGeminiKeyVisibility()" title="Tampilkan / Sembunyikan API Key" type="button"><i class="fa-solid fa-eye" id="cvKeyEyeIcon"></i></button>
+</div>
+<p class="form-hint">Biarkan kosong untuk mengekstrak secara instan menggunakan <strong>Smart Parser Lokal</strong> (sudah dikalibrasi untuk format CV ATS &amp; LinkedIn).</p>
 </div>
 <div class="cv-options-grid">
 <div class="form-group" style="margin-bottom:0;">

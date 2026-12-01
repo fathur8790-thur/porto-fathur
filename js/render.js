@@ -91,10 +91,41 @@
         }
         function closeLightbox() { document.getElementById('lightbox').classList.remove('active'); }
 
+        let activeExpFilter = '__ALL__';
+        function inferExpCategory(item) {
+            if (item && item.category) return item.category;
+            const combined = `${item?.role || ''} ${item?.company || ''}`;
+            if (/hmce|himpunan|bem|genbi|organisasi|organization|division|committee|volunteer|ketua|staff/i.test(combined)) {
+                return 'Organizational';
+            }
+            return 'Work Experience';
+        }
+
+        function setExpFilter(cat) {
+            activeExpFilter = cat || '__ALL__';
+            renderExperiences();
+        }
+
         function renderExperiences() {
             const list = dataCache.experiences || [];
-            document.getElementById('experience-container').innerHTML = list.map(item => {
+            const allLabel = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'All' : 'Semua';
+            const categories = ['__ALL__', ...new Set(list.map(inferExpCategory).filter(Boolean))];
+            if (activeExpFilter !== '__ALL__' && !categories.includes(activeExpFilter)) {
+                activeExpFilter = '__ALL__';
+            }
+            const filterContainer = document.getElementById('experience-filters');
+            if (filterContainer) {
+                filterContainer.innerHTML = categories.map(c => {
+                    const label = c === '__ALL__' ? allLabel : c;
+                    return `<button class="filter-chip ${c === activeExpFilter ? 'active' : ''}" data-category="${esc(c)}" onclick="setExpFilter(this.dataset.category)">${esc(label)}</button>`;
+                }).join('');
+            }
+
+            const filtered = activeExpFilter === '__ALL__' ? list : list.filter(item => inferExpCategory(item) === activeExpFilter);
+            document.getElementById('experience-container').innerHTML = filtered.map(item => {
                 const bullets = Array.isArray(item.bullets) ? item.bullets : [];
+                const cat = inferExpCategory(item);
+                const isOrg = /org|volunteer|himpunan/i.test(cat);
                 return `
                 <div class="timeline-item">
                     <div class="timeline-dot"></div>
@@ -105,7 +136,10 @@
                         </div>
                         <div class="timeline-card-header">
                             <div><h3 class="timeline-role">${esc(item.role)}</h3><div class="timeline-company">${esc(item.company)}</div></div>
-                            <span class="timeline-date">${esc(item.date)}</span>
+                            <div class="timeline-meta-right">
+                                <span class="timeline-badge ${isOrg ? 'org' : ''}">${esc(cat)}</span>
+                                <span class="timeline-date">${esc(item.date)}</span>
+                            </div>
                         </div>
                         <div class="timeline-desc"><ul style="padding-left: 20px; list-style: disc;">
                             ${bullets.map(b => `<li style="margin-bottom: 4px;">${esc(b)}</li>`).join('')}
@@ -118,9 +152,19 @@
 
         function renderSkills() {
             const skillMap = dataCache.skills || {};
-            document.getElementById('skills-container').innerHTML = Object.keys(skillMap).map(cat => `
+            const categories = Object.keys(skillMap);
+            const datalist = document.getElementById('skill-category-list');
+            if (datalist) {
+                const defaultCats = ['Embedded Systems & IoT', 'Programming Language & Tools', 'Languages', 'Hardware & Embedded', 'IoT, Cloud & Data', 'Leadership & Soft Skills'];
+                const allCats = [...new Set([...categories, ...defaultCats])];
+                datalist.innerHTML = allCats.map(c => `<option value="${esc(c)}"></option>`).join('');
+            }
+            document.getElementById('skills-container').innerHTML = categories.map(cat => `
                 <div class="skill-group">
-                    <h3 class="skill-group-title"><i class="fa-solid fa-code-branch"></i> ${esc(cat)}</h3>
+                    <div class="skill-group-header">
+                        <h3 class="skill-group-title"><i class="fa-solid fa-code-branch"></i> ${esc(cat)}</h3>
+                        <button class="btn-del-skill-cat" data-cat="${esc(cat)}" onclick="deleteSkillCategory(this.dataset.cat)" title="Hapus Kategori"><i class="fa-solid fa-trash"></i></button>
+                    </div>
                     <div class="skill-tags">
                         ${(skillMap[cat] || []).map(s => `
                             <span class="skill-tag">${esc(s)}
@@ -132,19 +176,28 @@
             `).join('');
         }
 
+        function formatEduDesc(desc) {
+            if (!desc) return '';
+            const lines = String(desc).split('\n').map(l => l.replace(/^[•●▪▸\-*]\s*/, '').trim()).filter(Boolean);
+            return lines.map(l => {
+                const escaped = esc(l).replace(/^([A-Za-z\s&]+:)/, '<strong style="color:var(--text-primary);">$1</strong>');
+                return `<div style="margin-top: 4px;">• ${escaped}</div>`;
+            }).join('');
+        }
+
         function renderEducation() {
-            const list = dataCache.education;
+            const list = dataCache.education || [];
             document.getElementById('education-container').innerHTML = list.map(item => `
                 <div class="edu-card">
                     <div class="card-actions">
-                        <button class="btn-icon-item btn-edit-item" onclick="openEditModal('edu', ${item.id})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn-icon-item btn-del-item" onclick="deleteItem('education', ${item.id})" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        <button class="btn-icon-item btn-edit-item" onclick="openEditModal('edu', ${Number(item.id)})" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn-icon-item btn-del-item" onclick="deleteItem('education', ${Number(item.id)})" title="Hapus"><i class="fa-solid fa-trash"></i></button>
                     </div>
                     <h3 class="edu-title">${esc(item.inst)}</h3>
                     <div class="edu-inst">${esc(item.degree)}</div>
                     <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px;">${esc(item.period)}</div>
                     <div class="edu-score"><i class="fa-solid fa-award"></i> ${esc(item.grade)}</div>
-                    ${item.desc ? `<p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px;">${esc(item.desc)}</p>` : ''}
+                    ${item.desc ? `<div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px; line-height: 1.55;">${formatEduDesc(item.desc)}</div>` : ''}
                 </div>
             `).join('');
         }

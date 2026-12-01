@@ -352,13 +352,30 @@
         .timeline-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
         .timeline-role { font-size: 1.1rem; font-weight: 700; }
         .timeline-company { font-size: 0.9rem; font-weight: 600; color: var(--accent-cyan); }
+        .timeline-meta-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .timeline-badge {
+            font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+            padding: 3px 9px; border-radius: 50px; background: rgba(6, 182, 212, 0.12);
+            color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.28);
+        }
+        .timeline-badge.org {
+            background: rgba(16, 185, 129, 0.12); color: var(--accent-emerald); border-color: rgba(16, 185, 129, 0.28);
+        }
         .timeline-date { font-size: 0.8rem; color: var(--text-muted); background: var(--bg-glass); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
         .timeline-desc { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; }
 
         .skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
         .skill-group { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 22px; position: relative; }
-        .skill-group-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .skill-group-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+        .skill-group-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 0; }
         .skill-group-title i { color: var(--accent-cyan); }
+        .btn-del-skill-cat {
+            display: none; width: 26px; height: 26px; border-radius: 6px; align-items: center; justify-content: center;
+            font-size: 0.72rem; cursor: pointer; background: rgba(244, 63, 94, 0.15); border: 1px solid var(--accent-rose);
+            color: var(--accent-rose); transition: var(--transition); flex-shrink: 0;
+        }
+        .btn-del-skill-cat:hover { background: var(--accent-rose); color: #fff; }
+        body.admin-mode-active .btn-del-skill-cat { display: inline-flex; }
         .skill-tags { display: flex; flex-wrap: wrap; gap: 8px; }
         .skill-tag { background: var(--bg-glass); border: 1px solid var(--border-color); padding: 5px 11px; border-radius: var(--radius-md); font-size: 0.82rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; }
         .skill-tag .btn-del-tag { display: none; color: var(--accent-rose); cursor: pointer; font-size: 0.75rem; }
@@ -415,6 +432,19 @@
         .feature-actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
 
         /* CV Auto-Fill Modal */
+        .cv-source-tabs {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;
+            background: var(--bg-glass); padding: 5px; border-radius: var(--radius-md); border: 1px solid var(--border-color);
+        }
+        .cv-source-tab {
+            border: 1px solid transparent; background: transparent; color: var(--text-secondary);
+            padding: 9px 12px; border-radius: 8px; font-family: inherit; font-size: 0.84rem; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: var(--transition);
+        }
+        .cv-source-tab:hover { color: var(--accent-cyan); }
+        .cv-source-tab.active {
+            background: rgba(6, 182, 212, 0.14); border-color: rgba(6, 182, 212, 0.4); color: var(--accent-cyan);
+        }
         .api-key-row { display: flex; gap: 8px; align-items: stretch; }
         .api-key-row .form-control { flex: 1; }
         .api-key-row .btn-secondary { padding: 0 14px; flex-shrink: 0; }
