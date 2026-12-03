@@ -395,6 +395,30 @@
         .doc-category { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--accent-cyan); margin-bottom: 4px; }
         .doc-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
         .doc-caption { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; }
+        .doc-admin-bar {
+            display: none; gap: 8px; margin-top: auto; padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+        body.admin-mode-active .doc-caption { margin-bottom: 14px; }
+        body.admin-mode-active .doc-admin-bar { display: flex; }
+        .doc-admin-btn {
+            flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 7px 12px; border-radius: var(--radius-sm); font-family: inherit;
+            font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: var(--transition); border: 1px solid;
+        }
+        .doc-admin-btn.edit {
+            background: rgba(59, 130, 246, 0.14); border-color: var(--accent-blue); color: var(--accent-blue);
+        }
+        .doc-admin-btn.edit:hover { background: var(--accent-blue); color: #fff; }
+        .doc-admin-btn.del {
+            background: rgba(244, 63, 94, 0.14); border-color: var(--accent-rose); color: var(--accent-rose);
+        }
+        .doc-admin-btn.del:hover { background: var(--accent-rose); color: #fff; }
+        .empty-section-note {
+            grid-column: 1 / -1; text-align: center; padding: 28px 20px; border-radius: var(--radius-lg);
+            border: 1px dashed var(--border-color); color: var(--text-muted); font-size: 0.9rem;
+            background: var(--bg-glass);
+        }
 
         .timeline { position: relative; padding-left: 32px; }
         .timeline::before { content: ''; position: absolute; top: 10px; bottom: 10px; left: 7px; width: 2px; background: var(--border-color); }

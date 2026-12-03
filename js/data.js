@@ -196,7 +196,15 @@
                     const ref = db.ref('portfolioData/' + key);
                     ref.on('value', snapshot => {
                         const val = snapshot.val();
-                        dataCache[key] = val !== null ? val : defaultData[key];
+                        if (val === null) {
+                            dataCache[key] = JSON.parse(JSON.stringify(defaultData[key]));
+                        } else if (val && typeof val === 'object' && val._empty === true) {
+                            dataCache[key] = Array.isArray(defaultData[key]) ? [] : {};
+                        } else if (Array.isArray(defaultData[key]) && !Array.isArray(val) && typeof val === 'object') {
+                            dataCache[key] = Object.values(val).filter(Boolean);
+                        } else {
+                            dataCache[key] = val;
+                        }
                         renderSection(key);
                     }, err => {
                         console.error('Firebase read error:', err);
@@ -229,7 +237,10 @@
 
         function persistSection(key) {
             if (FIREBASE_ENABLED) {
-                db.ref('portfolioData/' + key).set(dataCache[key]).catch(err => {
+                const valueToStore = (Array.isArray(dataCache[key]) && dataCache[key].length === 0)
+                    ? { _empty: true }
+                    : dataCache[key];
+                db.ref('portfolioData/' + key).set(valueToStore).catch(err => {
                     console.error(err);
                     showToast('Gagal menyimpan ke Firebase: ' + err.message, true);
                 });

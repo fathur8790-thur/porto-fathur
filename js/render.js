@@ -97,24 +97,30 @@
             }).join('');
 
             const filtered = activeDocFilter === '__ALL__' ? list : list.filter(d => tVal(d.category) === activeDocFilter);
+            const emptyMsg = getActiveLang() === 'id' ? 'Belum ada item dokumentasi.' : 'No documentation items yet.';
+            if (!filtered.length) {
+                document.getElementById('docs-container').innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                return;
+            }
             document.getElementById('docs-container').innerHTML = filtered.map(item => {
                 const imgUrl = safeUrl(item.img, true);
                 const cat = tVal(item.category);
                 const title = tVal(item.title);
                 const caption = tVal(item.caption);
+                const docId = Number(item.id);
                 return `
                 <div class="doc-card">
-                    <div class="card-actions">
-                        <button class="btn-icon-item btn-edit-item" onclick="openEditModal('doc', ${Number(item.id)})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn-icon-item btn-del-item" onclick="deleteItem('docs', ${Number(item.id)})" title="Hapus"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                    <div class="doc-img-box" onclick="openLightboxById(${Number(item.id)})">
+                    <div class="doc-img-box" onclick="openLightboxById(${docId})">
                         <img src="${esc(imgUrl)}" alt="${esc(title)}">
                     </div>
                     <div class="doc-content">
                         <span class="doc-category">${esc(cat)}</span>
                         <h4 class="doc-title">${esc(title)}</h4>
                         <p class="doc-caption">${esc(caption)}</p>
+                        <div class="doc-admin-bar">
+                            <button type="button" class="doc-admin-btn edit" onclick="openEditModal('doc', ${docId})"><i class="fa-solid fa-pen"></i> Edit</button>
+                            <button type="button" class="doc-admin-btn del" onclick="deleteItem('docs', ${docId})"><i class="fa-solid fa-trash"></i> Hapus</button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -130,7 +136,7 @@
             document.getElementById('lightbox').classList.add('active');
         }
         function openLightboxById(id) {
-            const item = (dataCache.docs || []).find(d => d.id === Number(id));
+            const item = (dataCache.docs || []).find(d => Number(d.id) === Number(id));
             if (!item) return;
             openLightbox(item.img, tVal(item.title), tVal(item.caption));
         }

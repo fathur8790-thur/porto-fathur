@@ -92,7 +92,7 @@
 
         function openEditModal(type, id) {
             const list = dataCache[type === 'exp' ? 'experiences' : type === 'edu' ? 'education' : type === 'cert' ? 'certifications' : type === 'doc' ? 'docs' : 'projects'] || [];
-            const item = list.find(i => i.id === Number(id));
+            const item = list.find(i => Number(i.id) === Number(id));
             if (!item) return;
 
             if (type === 'project') {
@@ -150,7 +150,7 @@
 
         function deleteItem(storageKey, id) {
             if (!confirm('Yakin ingin menghapus item ini?')) return;
-            dataCache[storageKey] = (dataCache[storageKey] || []).filter(i => i.id !== Number(id));
+            dataCache[storageKey] = (dataCache[storageKey] || []).filter(i => Number(i.id) !== Number(id));
             persistSection(storageKey);
             showToast('Item dihapus.');
         }
@@ -247,8 +247,9 @@ function handleSaveDoc(e) {
             img: imageUrl || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80',
             caption: mergeLocalized(existing?.caption, document.getElementById('d-caption').value.trim())
         };
+        if (!Array.isArray(dataCache.docs)) dataCache.docs = [];
         if (idVal) {
-            const idx = dataCache.docs.findIndex(i => i.id === Number(idVal));
+            const idx = dataCache.docs.findIndex(i => Number(i.id) === Number(idVal));
             if (idx >= 0) dataCache.docs[idx] = payload;
         } else {
             dataCache.docs.unshift(payload);
