@@ -186,7 +186,7 @@
         // rest of the app (render + save handlers) doesn't need to care.
         // ---------------------------------------------------------------
         function initDataLayer() {
-            if (FIREBASE_ENABLED) {
+            if (FIREBASE_ENABLED && typeof firebase !== 'undefined') {
                 firebase.initializeApp(firebaseConfig);
                 db = firebase.database();
                 auth = firebase.auth();
@@ -200,8 +200,10 @@
                             dataCache[key] = JSON.parse(JSON.stringify(defaultData[key]));
                         } else if (val && typeof val === 'object' && val._empty === true) {
                             dataCache[key] = Array.isArray(defaultData[key]) ? [] : {};
-                        } else if (Array.isArray(defaultData[key]) && !Array.isArray(val) && typeof val === 'object') {
-                            dataCache[key] = Object.values(val).filter(Boolean);
+                        } else if (Array.isArray(defaultData[key])) {
+                            dataCache[key] = Array.isArray(val)
+                                ? val.filter(Boolean)
+                                : (typeof val === 'object' ? Object.values(val).filter(Boolean) : []);
                         } else {
                             dataCache[key] = val;
                         }

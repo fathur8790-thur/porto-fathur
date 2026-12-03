@@ -89,16 +89,19 @@
         }
         applyTheme();
 
-        let currentLang = localStorage.getItem('portfolio_lang') || 'en';
+        const storedLang = localStorage.getItem('portfolio_lang');
+        let currentLang = (storedLang === 'id' || storedLang === 'en') ? storedLang : 'en';
         function applyLanguage() {
+            const dict = I18N[currentLang] || I18N.en;
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.dataset.i18n;
-                if (I18N[currentLang][key]) {
+                if (dict[key]) {
                     if (el.tagName === 'P' && key === 'hero.subtitle') return;
-                    el.textContent = I18N[currentLang][key];
+                    el.textContent = dict[key];
                 }
             });
-            document.getElementById('langToggle').textContent = currentLang === 'id' ? 'EN' : 'ID';
+            const langBtn = document.getElementById('langToggle');
+            if (langBtn) langBtn.textContent = currentLang === 'id' ? 'EN' : 'ID';
             document.documentElement.lang = currentLang;
             if (typeof renderAll === 'function' && typeof dataCache !== 'undefined' && dataCache) {
                 renderAll();

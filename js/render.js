@@ -24,22 +24,32 @@
             return [];
         }
 
+        function asList(val) {
+            if (Array.isArray(val)) return val.filter(Boolean);
+            if (val && typeof val === 'object' && val._empty !== true) return Object.values(val).filter(Boolean);
+            return [];
+        }
+
         // Render functions (all user text passed through esc())
         // ---------------------------------------------------------------
         function renderSection(key) {
-            if (key === 'projects') renderProjects();
-            else if (key === 'docs') renderDocs();
-            else if (key === 'experiences') renderExperiences();
-            else if (key === 'skills') renderSkills();
-            else if (key === 'education') renderEducation();
-            else if (key === 'certifications') renderCertifications();
-            else if (key === 'profile') renderProfile();
+            try {
+                if (key === 'projects') renderProjects();
+                else if (key === 'docs') renderDocs();
+                else if (key === 'experiences') renderExperiences();
+                else if (key === 'skills') renderSkills();
+                else if (key === 'education') renderEducation();
+                else if (key === 'certifications') renderCertifications();
+                else if (key === 'profile') renderProfile();
+            } catch (err) {
+                console.error('Render error in section "' + key + '":', err);
+            }
         }
 
         function renderAll() { Object.keys(defaultData).forEach(renderSection); }
 
         function renderProjects() {
-            const list = dataCache.projects || [];
+            const list = asList(dataCache.projects);
             const lang = getActiveLang();
             const techLabel = lang === 'id' ? 'Teknologi & Stack' : 'Tech Stack';
             document.getElementById('projects-container').innerHTML = list.map(item => {
@@ -83,7 +93,7 @@
 
         let activeDocFilter = '__ALL__';
         function renderDocs() {
-            const list = dataCache.docs || [];
+            const list = asList(dataCache.docs);
             const allLabel = getActiveLang() === 'id' ? 'Semua' : 'All';
             const categories = ['__ALL__', ...new Set(list.map(d => tVal(d.category)).filter(Boolean))];
             if (activeDocFilter !== '__ALL__' && !categories.includes(activeDocFilter)) {
@@ -165,7 +175,7 @@
         }
 
         function renderExperiences() {
-            const list = dataCache.experiences || [];
+            const list = asList(dataCache.experiences);
             const allLabel = getActiveLang() === 'id' ? 'Semua' : 'All';
             const categories = ['__ALL__', ...new Set(list.map(inferExpCategory).filter(Boolean))];
             if (activeExpFilter !== '__ALL__' && !categories.includes(activeExpFilter)) {
@@ -181,6 +191,11 @@
             }
 
             const filtered = activeExpFilter === '__ALL__' ? list : list.filter(item => inferExpCategory(item) === activeExpFilter);
+            const emptyMsg = getActiveLang() === 'id' ? 'Belum ada pengalaman yang ditampilkan.' : 'No experience entries yet.';
+            if (!filtered.length) {
+                document.getElementById('experience-container').innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                return;
+            }
             document.getElementById('experience-container').innerHTML = filtered.map(item => {
                 const bullets = tArr(item.bullets);
                 const cat = inferExpCategory(item);
@@ -281,7 +296,7 @@
         }
 
         function renderEducation() {
-            const list = dataCache.education || [];
+            const list = asList(dataCache.education);
             document.getElementById('education-container').innerHTML = list.map(item => {
                 const descText = tVal(item.desc);
                 return `
@@ -303,7 +318,7 @@
         }
 
         function renderCertifications() {
-            const list = dataCache.certifications || [];
+            const list = asList(dataCache.certifications);
             document.getElementById('cert-container').innerHTML = list.map(item => {
                 const rawIssuer = tVal(item.issuer);
                 const parts = rawIssuer.split('|').map(p => p.trim()).filter(Boolean);
