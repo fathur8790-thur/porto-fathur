@@ -82,6 +82,14 @@
             openModal('modal-' + type);
         }
 
+        function mergeLocalized(existingVal, nextVal) {
+            if (existingVal && typeof existingVal === 'object' && !Array.isArray(existingVal) && ('id' in existingVal || 'en' in existingVal)) {
+                const lang = typeof getActiveLang === 'function' ? getActiveLang() : 'en';
+                return { ...existingVal, [lang]: nextVal };
+            }
+            return nextVal;
+        }
+
         function openEditModal(type, id) {
             const list = dataCache[type === 'exp' ? 'experiences' : type === 'edu' ? 'education' : type === 'cert' ? 'certifications' : type === 'doc' ? 'docs' : 'projects'] || [];
             const item = list.find(i => i.id === Number(id));
@@ -90,17 +98,17 @@
             if (type === 'project') {
                 document.getElementById('project-modal-title').textContent = 'Edit Proyek';
                 document.getElementById('p-id').value = item.id;
-                document.getElementById('p-badge').value = item.badge || '';
-                document.getElementById('p-title').value = item.title || '';
-                document.getElementById('p-desc').value = item.desc || '';
+                document.getElementById('p-badge').value = tVal(item.badge);
+                document.getElementById('p-title').value = tVal(item.title);
+                document.getElementById('p-desc').value = tVal(item.desc);
                 document.getElementById('p-tech').value = Array.isArray(item.tech) ? item.tech.join(', ') : '';
                 document.getElementById('p-demo').value = item.demo || '';
                 document.getElementById('p-github').value = item.github || '';
             } else if (type === 'doc') {
                 document.getElementById('doc-modal-title').textContent = 'Edit Dokumentasi';
                 document.getElementById('d-id').value = item.id;
-                document.getElementById('d-category').value = item.category || '';
-                document.getElementById('d-title').value = item.title || '';
+                document.getElementById('d-category').value = tVal(item.category);
+                document.getElementById('d-title').value = tVal(item.title);
                 const imgUrlInput = document.getElementById('d-img-url');
                 const imgFileInput = document.getElementById('d-img-file');
                 if (imgFileInput) imgFileInput.value = '';
@@ -113,29 +121,29 @@
                     imgUrlInput.dataset.existingDataUrl = '';
                     imgUrlInput.placeholder = 'https://images.unsplash.com/... atau kosongkan jika upload';
                 }
-                document.getElementById('d-caption').value = item.caption || '';
+                document.getElementById('d-caption').value = tVal(item.caption);
             } else if (type === 'exp') {
                 document.getElementById('exp-modal-title').textContent = 'Edit Pengalaman';
                 document.getElementById('e-id').value = item.id;
                 const catInput = document.getElementById('e-category');
-                if (catInput) catInput.value = item.category || (typeof inferExpCategory === 'function' ? inferExpCategory(item) : 'Work Experience');
-                document.getElementById('e-role').value = item.role || '';
-                document.getElementById('e-company').value = item.company || '';
-                document.getElementById('e-date').value = item.date || '';
-                document.getElementById('e-desc').value = Array.isArray(item.bullets) ? item.bullets.join('\n') : '';
+                if (catInput) catInput.value = tVal(item.category) || (typeof inferExpCategory === 'function' ? inferExpCategory(item) : 'Work Experience');
+                document.getElementById('e-role').value = tVal(item.role);
+                document.getElementById('e-company').value = tVal(item.company);
+                document.getElementById('e-date').value = tVal(item.date);
+                document.getElementById('e-desc').value = tArr(item.bullets).join('\n');
             } else if (type === 'edu') {
                 document.getElementById('edu-modal-title').textContent = 'Edit Riwayat Pendidikan';
                 document.getElementById('edu-id').value = item.id;
-                document.getElementById('edu-inst').value = item.inst || '';
-                document.getElementById('edu-degree').value = item.degree || '';
-                document.getElementById('edu-period').value = item.period || '';
-                document.getElementById('edu-grade').value = item.grade || '';
-                document.getElementById('edu-desc').value = item.desc || '';
+                document.getElementById('edu-inst').value = tVal(item.inst);
+                document.getElementById('edu-degree').value = tVal(item.degree);
+                document.getElementById('edu-period').value = tVal(item.period);
+                document.getElementById('edu-grade').value = tVal(item.grade);
+                document.getElementById('edu-desc').value = tVal(item.desc);
             } else if (type === 'cert') {
                 document.getElementById('cert-modal-title').textContent = 'Edit Sertifikasi';
                 document.getElementById('c-id').value = item.id;
-                document.getElementById('c-title').value = item.title || '';
-                document.getElementById('c-issuer').value = item.issuer || '';
+                document.getElementById('c-title').value = tVal(item.title);
+                document.getElementById('c-issuer').value = tVal(item.issuer);
             }
             openModal('modal-' + type);
         }
@@ -168,6 +176,30 @@
             }
         }
 
+        function syncDefaultCVData() {
+            if (!confirm('Terapkan seluruh data terbaru CV 2026 (Profil, Proyek, Pengalaman, Keahlian, Pendidikan, Sertifikasi & tombol Download CV) ke Firebase? Foto profil, link GitHub, dan galeri Dokumentasi Anda tetap dipertahankan.')) {
+                return;
+            }
+            const existingProfile = dataCache.profile || {};
+            const freshProfile = JSON.parse(JSON.stringify(defaultData.profile));
+            if (existingProfile.avatarUrl) freshProfile.avatarUrl = existingProfile.avatarUrl;
+            if (existingProfile.githubUrl) freshProfile.githubUrl = existingProfile.githubUrl;
+
+            dataCache.profile = freshProfile;
+            dataCache.projects = JSON.parse(JSON.stringify(defaultData.projects));
+            dataCache.experiences = JSON.parse(JSON.stringify(defaultData.experiences));
+            dataCache.skills = JSON.parse(JSON.stringify(defaultData.skills));
+            dataCache.education = JSON.parse(JSON.stringify(defaultData.education));
+            dataCache.certifications = JSON.parse(JSON.stringify(defaultData.certifications));
+
+            ['profile', 'projects', 'experiences', 'skills', 'education', 'certifications'].forEach(key => {
+                persistSection(key);
+            });
+            activeExpFilter = '__ALL__';
+            renderAll();
+            showToast('Data CV 2026 berhasil disinkronkan ke portofolio!');
+        }
+
 
 // ---------------------------------------------------------------
 // Save handlers (add + edit, one function per section)
@@ -175,11 +207,13 @@
 function handleSaveProject(e) {
     e.preventDefault();
     const idVal = document.getElementById('p-id').value;
+    const existing = idVal ? (dataCache.projects || []).find(i => i.id === Number(idVal)) : null;
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
-        badge: document.getElementById('p-badge').value.trim(),
-        title: document.getElementById('p-title').value.trim(),
-        desc: document.getElementById('p-desc').value.trim(),
+        badge: mergeLocalized(existing?.badge, document.getElementById('p-badge').value.trim()),
+        period: existing?.period || '',
+        title: mergeLocalized(existing?.title, document.getElementById('p-title').value.trim()),
+        desc: mergeLocalized(existing?.desc, document.getElementById('p-desc').value.trim()),
         tech: document.getElementById('p-tech').value.split(',').map(t => t.trim()).filter(Boolean),
         demo: document.getElementById('p-demo').value.trim(),
         github: document.getElementById('p-github').value.trim()
@@ -200,6 +234,7 @@ function handleSaveProject(e) {
 function handleSaveDoc(e) {
     e.preventDefault();
     const idVal = document.getElementById('d-id').value;
+    const existing = idVal ? (dataCache.docs || []).find(i => i.id === Number(idVal)) : null;
     const fileInput = document.getElementById('d-img-file');
     const urlInputEl = document.getElementById('d-img-url');
     const urlInput = urlInputEl.value.trim();
@@ -207,10 +242,10 @@ function handleSaveDoc(e) {
     const finalize = (imageUrl) => {
         const payload = {
             id: idVal ? Number(idVal) : Date.now(),
-            category: document.getElementById('d-category').value.trim(),
-            title: document.getElementById('d-title').value.trim(),
+            category: mergeLocalized(existing?.category, document.getElementById('d-category').value.trim()),
+            title: mergeLocalized(existing?.title, document.getElementById('d-title').value.trim()),
             img: imageUrl || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80',
-            caption: document.getElementById('d-caption').value.trim()
+            caption: mergeLocalized(existing?.caption, document.getElementById('d-caption').value.trim())
         };
         if (idVal) {
             const idx = dataCache.docs.findIndex(i => i.id === Number(idVal));
@@ -237,14 +272,16 @@ function handleSaveDoc(e) {
 function handleSaveExp(e) {
     e.preventDefault();
     const idVal = document.getElementById('e-id').value;
+    const existing = idVal ? (dataCache.experiences || []).find(i => i.id === Number(idVal)) : null;
     const catEl = document.getElementById('e-category');
+    const nextBullets = document.getElementById('e-desc').value.split('\n').map(b => b.trim()).filter(Boolean);
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
         category: (catEl && catEl.value.trim()) ? catEl.value.trim() : 'Work Experience',
-        role: document.getElementById('e-role').value.trim(),
-        company: document.getElementById('e-company').value.trim(),
-        date: document.getElementById('e-date').value.trim(),
-        bullets: document.getElementById('e-desc').value.split('\n').map(b => b.trim()).filter(Boolean)
+        role: mergeLocalized(existing?.role, document.getElementById('e-role').value.trim()),
+        company: mergeLocalized(existing?.company, document.getElementById('e-company').value.trim()),
+        date: mergeLocalized(existing?.date, document.getElementById('e-date').value.trim()),
+        bullets: mergeLocalized(existing?.bullets, nextBullets)
     };
     if (idVal) {
         const idx = dataCache.experiences.findIndex(i => i.id === Number(idVal));
@@ -285,13 +322,14 @@ function handleSaveSkill(e) {
 function handleSaveEdu(e) {
     e.preventDefault();
     const idVal = document.getElementById('edu-id').value;
+    const existing = idVal ? (dataCache.education || []).find(i => i.id === Number(idVal)) : null;
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
-        inst: document.getElementById('edu-inst').value.trim(),
-        degree: document.getElementById('edu-degree').value.trim(),
-        period: document.getElementById('edu-period').value.trim(),
-        grade: document.getElementById('edu-grade').value.trim(),
-        desc: document.getElementById('edu-desc').value.trim()
+        inst: mergeLocalized(existing?.inst, document.getElementById('edu-inst').value.trim()),
+        degree: mergeLocalized(existing?.degree, document.getElementById('edu-degree').value.trim()),
+        period: mergeLocalized(existing?.period, document.getElementById('edu-period').value.trim()),
+        grade: mergeLocalized(existing?.grade, document.getElementById('edu-grade').value.trim()),
+        desc: mergeLocalized(existing?.desc, document.getElementById('edu-desc').value.trim())
     };
     if (idVal) {
         const idx = dataCache.education.findIndex(i => i.id === Number(idVal));
@@ -309,10 +347,11 @@ function handleSaveEdu(e) {
 function handleSaveCert(e) {
     e.preventDefault();
     const idVal = document.getElementById('c-id').value;
+    const existing = idVal ? (dataCache.certifications || []).find(i => i.id === Number(idVal)) : null;
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
-        title: document.getElementById('c-title').value.trim(),
-        issuer: document.getElementById('c-issuer').value.trim()
+        title: mergeLocalized(existing?.title, document.getElementById('c-title').value.trim()),
+        issuer: mergeLocalized(existing?.issuer, document.getElementById('c-issuer').value.trim())
     };
     if (idVal) {
         const idx = dataCache.certifications.findIndex(i => i.id === Number(idVal));
@@ -1363,7 +1402,7 @@ function applyExtractedCVData() {
 
         if (isMerge) {
             const existing = dataCache.experiences || [];
-            const uniqueNew = mapped.filter(n => !existing.some(ex => ex.role.toLowerCase() === n.role.toLowerCase() && ex.company.toLowerCase() === n.company.toLowerCase()));
+            const uniqueNew = mapped.filter(n => !existing.some(ex => tVal(ex.role).toLowerCase() === n.role.toLowerCase() && tVal(ex.company).toLowerCase() === n.company.toLowerCase()));
             dataCache.experiences = [...uniqueNew, ...existing];
         } else {
             dataCache.experiences = mapped;
@@ -1388,7 +1427,7 @@ function applyExtractedCVData() {
 
         if (isMerge) {
             const existing = dataCache.projects || [];
-            const uniqueNew = mapped.filter(n => !existing.some(ex => ex.title.toLowerCase() === n.title.toLowerCase()));
+            const uniqueNew = mapped.filter(n => !existing.some(ex => tVal(ex.title).toLowerCase() === n.title.toLowerCase()));
             dataCache.projects = [...uniqueNew, ...existing];
         } else {
             dataCache.projects = mapped;
@@ -1438,7 +1477,7 @@ function applyExtractedCVData() {
 
         if (isMerge) {
             const existing = dataCache.education || [];
-            const uniqueNew = mapped.filter(n => !existing.some(ex => ex.inst.toLowerCase() === n.inst.toLowerCase()));
+            const uniqueNew = mapped.filter(n => !existing.some(ex => tVal(ex.inst).toLowerCase() === n.inst.toLowerCase()));
             dataCache.education = [...uniqueNew, ...existing];
         } else {
             dataCache.education = mapped;
@@ -1458,7 +1497,7 @@ function applyExtractedCVData() {
 
         if (isMerge) {
             const existing = dataCache.certifications || [];
-            const uniqueNew = mapped.filter(n => !existing.some(ex => ex.title.toLowerCase() === n.title.toLowerCase()));
+            const uniqueNew = mapped.filter(n => !existing.some(ex => tVal(ex.title).toLowerCase() === n.title.toLowerCase()));
             dataCache.certifications = [...uniqueNew, ...existing];
         } else {
             dataCache.certifications = mapped;

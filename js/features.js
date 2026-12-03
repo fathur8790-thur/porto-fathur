@@ -51,6 +51,7 @@
                 "growth.learning":"Memperdalam Python untuk data processing, geospatial data, dan workflow engineering yang dapat mendukung pengembangan sistem IoT dan intelligent systems.",
                 "growth.goal":"Mengembangkan kemampuan menjadi Electronics / Embedded Engineer yang kuat di hardware debugging, firmware, automation, dan system integration.",
                 "contact.tag":"Get in Touch","contact.title":"Mari Terhubung","contact.cardTitle":"Open for Opportunities","contact.cardDesc":"Recruiter atau collaborator dapat menghubungi saya langsung melalui form di samping.",
+                "contact.location":"Surabaya, Jawa Timur, Indonesia",
                 "contact.name":"Nama","contact.email":"Email","contact.subject":"Subject","contact.message":"Pesan","contact.send":"Kirim Pesan","contact.hint":"Form ini menggunakan EmailJS. Isi konfigurasi di bagian JavaScript sebelum dipakai production.",
                 "counter.label":"Portfolio Views","qr.title":"QR Code Portfolio"
             },
@@ -67,6 +68,7 @@
                 "growth.learning":"Deepening Python for data processing, geospatial data, and engineering workflows that support IoT and intelligent systems.",
                 "growth.goal":"Growing toward an Electronics / Embedded Engineer role with stronger skills in hardware debugging, firmware, automation, and system integration.",
                 "contact.tag":"Get in Touch","contact.title":"Let's Connect","contact.cardTitle":"Open for Opportunities","contact.cardDesc":"Recruiters and collaborators can contact me directly through the form.",
+                "contact.location":"Surabaya, East Java, Indonesia",
                 "contact.name":"Name","contact.email":"Email","contact.subject":"Subject","contact.message":"Message","contact.send":"Send Message","contact.hint":"This form uses EmailJS. Fill in the configuration in the JavaScript section before production use.",
                 "counter.label":"Portfolio Views","qr.title":"Portfolio QR Code"
             }
@@ -87,7 +89,7 @@
         }
         applyTheme();
 
-        let currentLang = localStorage.getItem('portfolio_lang') || 'id';
+        let currentLang = localStorage.getItem('portfolio_lang') || 'en';
         function applyLanguage() {
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.dataset.i18n;
@@ -98,9 +100,9 @@
             });
             document.getElementById('langToggle').textContent = currentLang === 'id' ? 'EN' : 'ID';
             document.documentElement.lang = currentLang;
-            if (typeof renderProfile === 'function' && dataCache && dataCache.profile) renderProfile();
-            if (typeof renderDocs === 'function' && dataCache && dataCache.docs) renderDocs();
-            if (typeof renderExperiences === 'function' && dataCache && dataCache.experiences) renderExperiences();
+            if (typeof renderAll === 'function' && typeof dataCache !== 'undefined' && dataCache) {
+                renderAll();
+            }
         }
         function toggleLanguage() {
             currentLang = currentLang === 'id' ? 'en' : 'id';
