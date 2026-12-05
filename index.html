@@ -24,8 +24,8 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
-<link href="css/style.css?v=20261205" rel="stylesheet"/></head>
+<link crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" referrerpolicy="no-referrer" rel="stylesheet"/>
+<link href="css/style.css?v=20261205h2" rel="stylesheet"/></head>
 <body>
 <div class="mode-banner" id="modeBanner">
         Mode Pratinjau Lokal — perubahan hanya tersimpan di browser ini. Hubungkan Firebase agar data tersinkron untuk semua pengunjung.
@@ -88,15 +88,15 @@
 <div class="hero-cta">
 <a class="btn-primary" href="#projects"><i class="fa-solid fa-layer-group"></i> <span data-i18n="hero.explore">Explore Portfolio</span></a>
 <a class="btn-secondary" href="#contact"><i class="fa-solid fa-envelope"></i> <span data-i18n="hero.contact">Contact Me</span></a>
-<a class="btn-secondary" download="CV_Fathurrahman_Firdaus_Eng_2026.pdf" href="CV_Fathurrahman_Firdaus_Eng_2026.pdf" id="cvDownloadBtn" rel="noopener" target="_blank"><i class="fa-solid fa-file-arrow-down"></i> Download CV</a>
+<a class="btn-secondary" download="CV_Fathurrahman_Firdaus_Eng_2026.pdf" href="CV_Fathurrahman_Firdaus_Eng_2026.pdf" id="cvDownloadBtn" rel="noopener noreferrer" target="_blank"><i class="fa-solid fa-file-arrow-down"></i> Download CV</a>
 <button class="btn-secondary profile-edit-btn" onclick="openProfileModal()" style="display:none;"><i class="fa-solid fa-gear"></i> Edit Profil</button>
 <button class="btn-secondary cv-autofill-btn" onclick="openCVAutoFillModal()" style="display:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Fill dari CV</button>
 <button class="btn-secondary cv-sync-btn" onclick="syncDefaultCVData()" style="display:none;"><i class="fa-solid fa-rotate"></i> Sync Data CV 2026</button>
 </div>
 <div class="hero-socials">
-<a class="social-link" href="https://www.linkedin.com/in/fathurrahman-firdaus/" rel="noopener" target="_blank" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-<a class="social-link" href="https://wa.me/6281216714497" rel="noopener" target="_blank" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-<a class="social-link" href="#" id="githubSocialLink" rel="noopener" style="display:none;" target="_blank" title="GitHub"><i class="fa-brands fa-github"></i></a>
+<a class="social-link" href="https://www.linkedin.com/in/fathurrahman-firdaus/" rel="noopener noreferrer" target="_blank" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+<a class="social-link" href="https://wa.me/6281216714497" rel="noopener noreferrer" target="_blank" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+<a class="social-link" href="#" id="githubSocialLink" rel="noopener noreferrer" style="display:none;" target="_blank" title="GitHub"><i class="fa-brands fa-github"></i></a>
 <a class="social-link" href="mailto:fathurfirdaus32@gmail.com" title="Email"><i class="fa-solid fa-envelope"></i></a>
 </div>
 </div>
@@ -206,8 +206,8 @@
 <p data-i18n="contact.cardDesc" style="color:var(--text-secondary);font-size:.9rem;margin-top:8px;">Recruiters and collaborators can contact me directly through the form.</p>
 <div class="contact-list">
 <a class="contact-item" href="mailto:fathurfirdaus32@gmail.com"><i class="fa-solid fa-envelope"></i> <span>fathurfirdaus32@gmail.com</span></a>
-<a class="contact-item" href="https://wa.me/6281216714497" rel="noopener" target="_blank"><i class="fa-brands fa-whatsapp"></i> <span>+62 812-1671-4497</span></a>
-<a class="contact-item" href="https://www.linkedin.com/in/fathurrahman-firdaus" rel="noopener" target="_blank"><i class="fa-brands fa-linkedin"></i> <span>linkedin.com/in/fathurrahman-firdaus</span></a>
+<a class="contact-item" href="https://wa.me/6281216714497" rel="noopener noreferrer" target="_blank"><i class="fa-brands fa-whatsapp"></i> <span>+62 812-1671-4497</span></a>
+<a class="contact-item" href="https://www.linkedin.com/in/fathurrahman-firdaus" rel="noopener noreferrer" target="_blank"><i class="fa-brands fa-linkedin"></i> <span>linkedin.com/in/fathurrahman-firdaus</span></a>
 <div class="contact-item"><i class="fa-solid fa-location-dot"></i> <span data-i18n="contact.location">Surabaya, East Java, Indonesia</span></div>
 <div style="margin-top:10px;">
 <button class="btn-secondary" onclick="openQRModal()"><i class="fa-solid fa-qrcode"></i> QR Portfolio</button>
@@ -216,13 +216,17 @@
 </div>
 <div class="contact-card">
 <form id="contactForm" onsubmit="handleContactSubmit(event)">
-<div class="form-group"><label data-i18n="contact.name">Name</label><input class="form-control" id="contact-name" required=""/></div>
-<div class="form-group"><label data-i18n="contact.email">Email</label><input class="form-control" id="contact-email" required="" type="email"/></div>
-<div class="form-group"><label data-i18n="contact.subject">Subject</label><input class="form-control" id="contact-subject" required=""/></div>
-<div class="form-group"><label data-i18n="contact.message">Message</label><textarea class="form-control" id="contact-message" required=""></textarea></div>
+<div aria-hidden="true" class="hp-field">
+<label for="contact-website">Website</label>
+<input autocomplete="off" id="contact-website" name="website" tabindex="-1" type="text"/>
+</div>
+<div class="form-group"><label data-i18n="contact.name">Name</label><input class="form-control" id="contact-name" maxlength="100" required=""/></div>
+<div class="form-group"><label data-i18n="contact.email">Email</label><input class="form-control" id="contact-email" maxlength="150" required="" type="email"/></div>
+<div class="form-group"><label data-i18n="contact.subject">Subject</label><input class="form-control" id="contact-subject" maxlength="150" required=""/></div>
+<div class="form-group"><label data-i18n="contact.message">Message</label><textarea class="form-control" id="contact-message" maxlength="2000" minlength="10" required=""></textarea></div>
 <button class="btn-primary form-btn-submit" id="contactSubmitBtn"><i class="fa-solid fa-paper-plane"></i> <span data-i18n="contact.send">Send Message</span></button>
 <p class="form-success" id="contactSuccess"></p>
-<p class="form-hint" data-i18n="contact.hint">This form uses EmailJS. Fill in the configuration in the JavaScript section before production use.</p>
+<p class="form-hint" data-i18n="contact.hint">Messages are delivered directly to my inbox. Typical response time is within 24 hours.</p>
 </form>
 </div>
 </div>
@@ -258,11 +262,11 @@
 <form onsubmit="handleLogin(event)">
 <div class="form-group">
 <label>Email</label>
-<input class="form-control" id="login-email" placeholder="admin@email.com" required="" type="email"/>
+<input autocomplete="email" class="form-control" id="login-email" placeholder="admin@email.com" required="" type="email"/>
 </div>
 <div class="form-group">
 <label>Password</label>
-<input class="form-control" id="login-password" placeholder="••••••••" required="" type="password"/>
+<input autocomplete="current-password" class="form-control" id="login-password" placeholder="••••••••" required="" type="password"/>
 </div>
 <p class="form-error" id="login-error"></p>
 <button class="btn-primary form-btn-submit" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Masuk</button>
@@ -306,7 +310,7 @@
 <div class="form-group">
 <label>URL Gambar atau Upload Foto</label>
 <input class="form-control" id="d-img-url" placeholder="https://images.unsplash.com/... atau kosongkan jika upload" type="url"/>
-<input accept="image/*" class="form-control" id="d-img-file" style="margin-top: 8px;" type="file"/>
+<input accept="image/jpeg,image/png,image/webp,image/gif,image/avif" class="form-control" id="d-img-file" style="margin-top: 8px;" type="file"/>
 <p class="form-hint">Untuk penyimpanan Firebase, disarankan pakai URL gambar (mis. hasil upload ke Firebase Storage/Imgur) — file base64 besar akan lambat disinkronkan.</p>
 </div>
 <div class="form-group"><label>Keterangan / Caption Dokumentasi</label><textarea class="form-control" id="d-caption" placeholder="Ceritakan detail aktivitas atau foto ini..." required=""></textarea></div>
@@ -391,7 +395,7 @@ Awards: Bank Indonesia Scholarship Awardee (GenBI)..." rows="3"></textarea></div
 <div class="form-group">
 <label>Foto Profil</label>
 <input class="form-control" id="pf-avatar-url" placeholder="https://... (URL foto)" type="url"/>
-<input accept="image/*" class="form-control" id="pf-avatar-file" style="margin-top: 8px;" type="file"/>
+<input accept="image/jpeg,image/png,image/webp,image/gif,image/avif" class="form-control" id="pf-avatar-file" style="margin-top: 8px;" type="file"/>
 <p class="form-hint">Isi URL atau pilih file. URL lebih ringan untuk Firebase.</p>
 </div>
 <div class="form-group">
@@ -531,54 +535,15 @@ Awards: Bank Indonesia Scholarship Awardee (GenBI)..." rows="3"></textarea></div
 <p class="lightbox-caption" id="lightbox-caption"></p>
 </div>
 <div class="toast-stack" id="toastStack"></div>
-<!-- ==================== FIREBASE SETUP ====================
-      Portofolio ini pakai Firebase Realtime Database (data publik, sinkron ke semua pengunjung)
-      + Firebase Authentication (email/password) untuk gerbang admin yang sungguhan.
-
-      Cara setup (mirip proyek Smart Solar Dashboard kamu):
-      1. Buka https://console.firebase.google.com -> buat project baru (atau pakai yang lama).
-      2. Aktifkan "Realtime Database" (mode locked/production), region terserah (mis. asia-southeast1).
-      3. Aktifkan "Authentication" -> sign-in method "Email/Password" -> tambahkan 1 user admin (email+password kamu sendiri).
-      4. Di Project Settings -> General -> "Your apps" -> tambah Web App -> copy config object, tempel di firebaseConfig di bawah.
-      5. Set Realtime Database Rules seperti ini (read publik, write hanya untuk UID admin kamu):
-
-         {
-           "rules": {
-             "portfolioData": {
-               ".read": true,
-               ".write": "auth != null && auth.uid === 'GANTI_DENGAN_UID_ADMIN_KAMU'"
-             },
-             "portfolioStats": {
-               "views": {
-                 ".read": true,
-                 ".write": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
-               }
-             }
-           }
-         }
-
-         (UID admin bisa dilihat di Authentication -> Users setelah kamu buat akunnya)
-
-      Kalau firebaseConfig di bawah belum diisi (masih placeholder), situs otomatis jalan di
-      "Mode Pratinjau Lokal": data disimpan di localStorage browser ini saja (TIDAK sinkron ke
-      pengunjung lain) — supaya kamu tetap bisa lihat preview UI tanpa setup Firebase dulu.
-    ============================================================= -->
-
-
-
-
-
-
-    <!-- Refactored: CSS/JS separated for maintainability. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
-    <script src="js/config.js?v=20261205"></script>
-    <script src="js/data.js?v=20261205"></script>
-    <script src="js/render.js?v=20261205"></script>
-    <script src="js/admin.js?v=20261205"></script>
-    <script src="js/features.js?v=20261205"></script>
+    <script crossorigin="anonymous" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" referrerpolicy="no-referrer" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script crossorigin="anonymous" integrity="sha384-SALc35EccAf6RzGw4iNsyj7kTPr33K7RoGzYu+7heZhT8s0GZouafRiCg1qy44AS" referrerpolicy="no-referrer" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js"></script>
+    <script crossorigin="anonymous" integrity="sha384-1hBNr0agKHNFwbheHcAJzeLri4PPLTLbaXUH5d9CauwS3A/PrkIt2tzxBJK3bHjY" referrerpolicy="no-referrer" src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+    <script crossorigin="anonymous" integrity="sha384-QCZO5nLB2oUUv0yv01wZHylPt2CPzKdo0YnmSYCTIOo8XPPIlsIP3f1cikv2oiJ1" referrerpolicy="no-referrer" src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+    <script crossorigin="anonymous" integrity="sha384-fXPb0uemoXlFCqQMtM0MOAv7FM0LsMegbR6x22q7lfnohaCNmTQzgA8BTrR8WqGx" referrerpolicy="no-referrer" src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+    <script src="js/config.js?v=20261205h2"></script>
+    <script src="js/data.js?v=20261205h2"></script>
+    <script src="js/render.js?v=20261205h2"></script>
+    <script src="js/admin.js?v=20261205h2"></script>
+    <script src="js/features.js?v=20261205h2"></script>
 </body>
 </html>

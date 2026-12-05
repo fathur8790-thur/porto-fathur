@@ -52,7 +52,7 @@
                 "growth.goal":"Mengembangkan kemampuan menjadi Electronics / Embedded Engineer yang kuat di hardware debugging, firmware, automation, dan system integration.",
                 "contact.tag":"Get in Touch","contact.title":"Mari Terhubung","contact.cardTitle":"Open for Opportunities","contact.cardDesc":"Recruiter atau collaborator dapat menghubungi saya langsung melalui form di samping.",
                 "contact.location":"Surabaya, Jawa Timur, Indonesia",
-                "contact.name":"Nama","contact.email":"Email","contact.subject":"Subject","contact.message":"Pesan","contact.send":"Kirim Pesan","contact.hint":"Form ini menggunakan EmailJS. Isi konfigurasi di bagian JavaScript sebelum dipakai production.",
+                "contact.name":"Nama","contact.email":"Email","contact.subject":"Subject","contact.message":"Pesan","contact.send":"Kirim Pesan","contact.hint":"Pesan Anda diteruskan langsung ke email saya dan biasanya dibalas dalam 1×24 jam.",
                 "counter.label":"Portfolio Views","qr.title":"QR Code Portfolio"
             },
             en: {
@@ -69,7 +69,7 @@
                 "growth.goal":"Growing toward an Electronics / Embedded Engineer role with stronger skills in hardware debugging, firmware, automation, and system integration.",
                 "contact.tag":"Get in Touch","contact.title":"Let's Connect","contact.cardTitle":"Open for Opportunities","contact.cardDesc":"Recruiters and collaborators can contact me directly through the form.",
                 "contact.location":"Surabaya, East Java, Indonesia",
-                "contact.name":"Name","contact.email":"Email","contact.subject":"Subject","contact.message":"Message","contact.send":"Send Message","contact.hint":"This form uses EmailJS. Fill in the configuration in the JavaScript section before production use.",
+                "contact.name":"Name","contact.email":"Email","contact.subject":"Subject","contact.message":"Message","contact.send":"Send Message","contact.hint":"Messages are delivered directly to my inbox. Typical response time is within 24 hours.",
                 "counter.label":"Portfolio Views","qr.title":"Portfolio QR Code"
             }
         };
@@ -148,24 +148,64 @@
         }
         function downloadQR() {
             const img=document.getElementById('portfolioQR');
-            const a=document.createElement('a'); a.href=img.src; a.download='fathurrahman-portfolio-qr.png'; a.target='_blank'; a.click();
+            const a=document.createElement('a'); a.href=img.src; a.download='fathurrahman-portfolio-qr.png'; a.rel='noopener noreferrer'; a.target='_blank'; a.click();
         }
+
+        const CONTACT_COOLDOWN_MS = 60000;
+        let lastContactSentAt = 0;
 
         async function handleContactSubmit(e) {
             e.preventDefault();
+            const honeypot = (document.getElementById('contact-website')?.value || '').trim();
+            if (honeypot) {
+                document.getElementById('contactForm').reset();
+                return;
+            }
+
+            const now = Date.now();
+            const lastStored = Number(sessionStorage.getItem('portfolio_contact_last_sent') || 0);
+            const lastSent = Math.max(lastContactSentAt, lastStored);
+            if (lastSent && now - lastSent < CONTACT_COOLDOWN_MS) {
+                const waitSec = Math.ceil((CONTACT_COOLDOWN_MS - (now - lastSent)) / 1000);
+                showToast(
+                    currentLang === 'id'
+                        ? `Mohon tunggu ${waitSec} detik sebelum mengirim pesan lagi.`
+                        : `Please wait ${waitSec}s before sending another message.`,
+                    true
+                );
+                return;
+            }
+
+            const name = document.getElementById('contact-name').value.trim();
+            const email = document.getElementById('contact-email').value.trim();
+            const subject = document.getElementById('contact-subject').value.trim();
+            const message = document.getElementById('contact-message').value.trim();
+
+            if (!name || name.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 150 || !subject || subject.length > 150 || message.length < 10 || message.length > 2000) {
+                showToast(
+                    currentLang === 'id'
+                        ? 'Pastikan semua kolom valid dan panjang pesan minimal 10 karakter.'
+                        : 'Please ensure all fields are valid and your message is at least 10 characters.',
+                    true
+                );
+                return;
+            }
+
             if (!window.emailjs || EMAILJS_CONFIG.publicKey === "YOUR_EMAILJS_PUBLIC_KEY") {
-                showToast('EmailJS belum dikonfigurasi.', true);
+                showToast('Layanan pesan belum tersedia.', true);
                 return;
             }
             const btn=document.getElementById('contactSubmitBtn');
             btn.disabled=true;
             try {
                 await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
-                    from_name: document.getElementById('contact-name').value.trim(),
-                    from_email: document.getElementById('contact-email').value.trim(),
-                    subject: document.getElementById('contact-subject').value.trim(),
-                    message: document.getElementById('contact-message').value.trim()
+                    from_name: name,
+                    from_email: email,
+                    subject,
+                    message
                 });
+                lastContactSentAt = Date.now();
+                sessionStorage.setItem('portfolio_contact_last_sent', String(lastContactSentAt));
                 document.getElementById('contactForm').reset();
                 const ok=document.getElementById('contactSuccess');
                 ok.textContent=currentLang==='id' ? 'Pesan berhasil dikirim.' : 'Message sent successfully.';
@@ -173,7 +213,11 @@
                 showToast(currentLang==='id' ? 'Pesan berhasil dikirim.' : 'Message sent successfully.');
             } catch(err) {
                 console.error(err);
-                showToast(currentLang==='id' ? 'Gagal mengirim pesan. Periksa konfigurasi EmailJS.' : 'Failed to send. Check EmailJS configuration.', true);
+                if (err && err.status === 429) {
+                    showToast(currentLang==='id' ? 'Terlalu sering mengirim pesan. Coba lagi sebentar.' : 'Too many requests. Please wait a moment.', true);
+                } else {
+                    showToast(currentLang==='id' ? 'Gagal mengirim pesan. Silakan coba lagi atau hubungi via Email/WhatsApp.' : 'Failed to send. Please try again or reach out via Email/WhatsApp.', true);
+                }
             } finally { btn.disabled=false; }
         }
 

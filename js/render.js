@@ -116,7 +116,7 @@
                     ? `<ul class="project-bullets">${descLines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
                     : `<p class="project-desc">${esc(descRaw)}</p>`;
                 const titleHtml = demoUrl
-                    ? `<a class="project-title-link" href="${esc(demoUrl)}" target="_blank" rel="noopener">${esc(title)}</a>`
+                    ? `<a class="project-title-link" href="${esc(demoUrl)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`
                     : esc(title);
                 return `
                 <div class="project-card">
@@ -136,8 +136,8 @@
                         <div class="project-tech-label">${esc(techLabel)}</div>
                         <div class="tech-stack">${techList.map(t => `<span class="tech-pill">${esc(t)}</span>`).join('')}</div>
                         ${(demoUrl || githubUrl) ? `<div class="project-links">
-                            ${demoUrl ? `<a class="project-link-btn primary" href="${esc(demoUrl)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(visitLabel)}</a>` : ''}
-                            ${githubUrl ? `<a class="project-link-btn" href="${esc(githubUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>` : ''}
+                            ${demoUrl ? `<a class="project-link-btn primary" href="${esc(demoUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(visitLabel)}</a>` : ''}
+                            ${githubUrl ? `<a class="project-link-btn" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> GitHub</a>` : ''}
                         </div>` : ''}
                     </div>
                 </div>
@@ -564,6 +564,7 @@
 
         async function handleSaveProfile(e) {
             e.preventDefault();
+            if (typeof requireAdminSession === 'function' && !requireAdminSession()) return;
             const fileInput = document.getElementById('pf-avatar-file');
             const avatarUrlEl = document.getElementById('pf-avatar-url');
             const urlInput = avatarUrlEl.value.trim();
@@ -575,16 +576,34 @@
             const fallbackCv = cvUrlEl.dataset.existingDataUrl || '';
             const fallbackCvName = cvUrlEl.dataset.existingFileName || '';
 
-            let finalAvatarUrl = urlInput || fallbackAvatar;
+            let finalAvatarUrl = urlInput ? safeUrl(urlInput, true) : fallbackAvatar;
+            if (urlInput && !finalAvatarUrl) {
+                showToast('URL foto profil harus menggunakan http(s):// yang valid.', true);
+                return;
+            }
             if (fileInput && fileInput.files && fileInput.files[0]) {
+                const check = validateUploadFile(fileInput.files[0], 'image');
+                if (!check.ok) {
+                    showToast(check.error, true);
+                    return;
+                }
                 finalAvatarUrl = await readFileAsDataUrlPromise(fileInput.files[0]);
             }
 
-            let finalCvUrl = cvUrlInput || fallbackCv;
+            let finalCvUrl = cvUrlInput ? safeUrl(cvUrlInput, false, true) : fallbackCv;
+            if (cvUrlInput && !finalCvUrl) {
+                showToast('Link CV harus berupa URL https:// atau path file .pdf yang aman.', true);
+                return;
+            }
             let finalCvFileName = cvUrlInput
                 ? (/\.pdf$/i.test(cvUrlInput) ? cvUrlInput.split('/').pop() : '')
                 : fallbackCvName;
             if (cvFileInput && cvFileInput.files && cvFileInput.files[0]) {
+                const check = validateUploadFile(cvFileInput.files[0], 'pdf');
+                if (!check.ok) {
+                    showToast(check.error, true);
+                    return;
+                }
                 finalCvUrl = await readFileAsDataUrlPromise(cvFileInput.files[0]);
                 finalCvFileName = cvFileInput.files[0].name;
             }

@@ -562,6 +562,10 @@
             font-size: 0.84rem; color: var(--accent-emerald); margin-top: 10px; font-weight: 600; display: none;
         }
         .form-success.show { display: block; }
+        .hp-field {
+            position: absolute; left: -9999px; width: 1px; height: 1px;
+            overflow: hidden; opacity: 0; pointer-events: none;
+        }
 
         /* QR Modal */
         .qr-box { text-align: center; }

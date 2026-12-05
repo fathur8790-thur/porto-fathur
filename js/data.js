@@ -177,19 +177,48 @@
         function safeUrl(url, allowDataImage = false, allowDataPdf = false) {
             if (!url) return '';
             const trimmed = String(url).trim();
-            if (allowDataImage && /^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(trimmed)) {
+            if (allowDataImage && /^data:image\/(?:png|jpe?g|webp|gif|avif|bmp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
                 return trimmed;
             }
-            if (allowDataPdf && /^data:application\/pdf(?:;[^,]*)?;base64,/i.test(trimmed)) {
+            if (allowDataPdf && /^data:application\/pdf(?:;[^,]*)?;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
                 return trimmed;
             }
-            if (allowDataPdf && /^(?:\.?\/)?[a-zA-Z0-9._\-\/]+\.pdf$/i.test(trimmed) && !trimmed.includes('..') && !trimmed.startsWith('//')) {
+            if (allowDataPdf && /^\/?(?!\/)[a-zA-Z0-9._\-\/]+\.pdf$/i.test(trimmed) && !trimmed.includes('..') && !trimmed.startsWith('//')) {
                 return trimmed;
             }
             if (/^(https?:\/\/|mailto:)/i.test(trimmed)) {
                 return trimmed;
             }
             return '';
+        }
+
+        const UPLOAD_LIMITS = {
+            imageMaxBytes: 2 * 1024 * 1024, // 2 MB
+            pdfMaxBytes: 5 * 1024 * 1024,   // 5 MB
+            allowedImageTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
+        };
+
+        function validateUploadFile(file, kind) {
+            if (!file) return { ok: false, error: 'File tidak ditemukan.' };
+            if (kind === 'image') {
+                const hasValidMime = UPLOAD_LIMITS.allowedImageTypes.includes(file.type);
+                const hasValidExt = /\.(jpe?g|png|webp|gif|avif)$/i.test(file.name || '');
+                if (!hasValidMime && !hasValidExt) {
+                    return { ok: false, error: 'Format gambar harus JPG, PNG, WebP, GIF, atau AVIF (SVG tidak diizinkan).' };
+                }
+                if (file.size > UPLOAD_LIMITS.imageMaxBytes) {
+                    return { ok: false, error: 'Ukuran gambar maksimal 2 MB (disarankan pakai URL gambar).' };
+                }
+            } else if (kind === 'pdf') {
+                const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+                if (!isPdf) {
+                    return { ok: false, error: 'Harap pilih file dengan format PDF (.pdf).' };
+                }
+                if (file.size > UPLOAD_LIMITS.pdfMaxBytes) {
+                    return { ok: false, error: 'Ukuran file PDF maksimal 5 MB.' };
+                }
+            }
+            return { ok: true };
         }
 
         function showToast(message, isError) {
@@ -251,7 +280,16 @@
                 document.getElementById('modeBanner').classList.add('show');
                 Object.keys(defaultData).forEach(key => {
                     const stored = localStorage.getItem('portfolio_' + key);
-                    dataCache[key] = stored ? JSON.parse(stored) : defaultData[key];
+                    if (stored) {
+                        try {
+                            dataCache[key] = JSON.parse(stored);
+                        } catch (_) {
+                            localStorage.removeItem('portfolio_' + key);
+                            dataCache[key] = JSON.parse(JSON.stringify(defaultData[key]));
+                        }
+                    } else {
+                        dataCache[key] = JSON.parse(JSON.stringify(defaultData[key]));
+                    }
                 });
                 renderAll();
             }

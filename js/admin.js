@@ -32,21 +32,53 @@
             }
         }
 
+        let failedLoginAttempts = 0;
+        let loginLockUntil = 0;
+
+        function requireAdminSession() {
+            if (FIREBASE_ENABLED && (!adminMode || !auth || !auth.currentUser)) {
+                showToast('Sesi admin diperlukan untuk menyimpan perubahan.', true);
+                return false;
+            }
+            return true;
+        }
+
         function handleLogin(e) {
             e.preventDefault();
-            const email = document.getElementById('login-email').value;
-            const password = document.getElementById('login-password').value;
             const errorEl = document.getElementById('login-error');
+            const now = Date.now();
+            if (loginLockUntil > now) {
+                const waitSec = Math.ceil((loginLockUntil - now) / 1000);
+                errorEl.textContent = `Terlalu banyak percobaan gagal. Coba lagi dalam ${waitSec} detik.`;
+                errorEl.classList.add('show');
+                return;
+            }
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const submitBtn = e.target.querySelector('button[type="submit"]');
             errorEl.classList.remove('show');
+            if (submitBtn) submitBtn.disabled = true;
             auth.signInWithEmailAndPassword(email, password)
                 .then(() => {
+                    failedLoginAttempts = 0;
+                    loginLockUntil = 0;
                     closeModal('modal-login');
                     e.target.reset();
                     showToast('Login berhasil. Mode edit aktif.');
                 })
-                .catch(err => {
-                    errorEl.textContent = 'Login gagal: email atau password salah.';
+                .catch(() => {
+                    failedLoginAttempts++;
+                    if (failedLoginAttempts >= 5) {
+                        loginLockUntil = Date.now() + 30000;
+                        failedLoginAttempts = 0;
+                        errorEl.textContent = 'Terlalu banyak percobaan gagal. Tunggu 30 detik sebelum mencoba lagi.';
+                    } else {
+                        errorEl.textContent = 'Login gagal: email atau password salah.';
+                    }
                     errorEl.classList.add('show');
+                })
+                .finally(() => {
+                    if (submitBtn) submitBtn.disabled = false;
                 });
         }
 
@@ -151,6 +183,7 @@
         }
 
         function deleteItem(storageKey, id) {
+            if (!requireAdminSession()) return;
             if (!confirm('Yakin ingin menghapus item ini?')) return;
             dataCache[storageKey] = (dataCache[storageKey] || []).filter(i => Number(i.id) !== Number(id));
             persistSection(storageKey);
@@ -158,6 +191,7 @@
         }
 
         function deleteSkill(category, skillName) {
+            if (!requireAdminSession()) return;
             if (!confirm('Yakin ingin menghapus skill ini?')) return;
             if (dataCache.skills && dataCache.skills[category]) {
                 dataCache.skills[category] = dataCache.skills[category].filter(s => s !== skillName);
@@ -170,6 +204,7 @@
         }
 
         function deleteSkillCategory(category) {
+            if (!requireAdminSession()) return;
             if (!confirm(`Yakin ingin menghapus seluruh kategori "${category}" beserta isinya?`)) return;
             if (dataCache.skills && dataCache.skills[category]) {
                 delete dataCache.skills[category];
@@ -179,6 +214,7 @@
         }
 
         function syncDefaultCVData() {
+            if (!requireAdminSession()) return;
             if (!confirm('Terapkan seluruh data terbaru CV 2026 (Profil, Proyek, Pengalaman, Keahlian, Pendidikan, Sertifikasi & tombol Download CV) ke Firebase? Foto profil, link GitHub, dan galeri Dokumentasi Anda tetap dipertahankan.')) {
                 return;
             }
@@ -204,6 +240,7 @@
 
 
         function syncDefaultProjects() {
+            if (!requireAdminSession()) return;
             if (!confirm('Sinkronkan 3 proyek terbaru (Smart Solar TA, Faaz Wisata, & Kamus Web Dev) beserta link live-nya ke Firebase? Bagian Pengalaman, Sertifikasi, Profil, dan Dokumentasi Anda tidak akan diubah.')) {
                 return;
             }
@@ -220,6 +257,7 @@
 // ---------------------------------------------------------------
 function handleSaveProject(e) {
     e.preventDefault();
+    if (!requireAdminSession()) return;
     const idVal = document.getElementById('p-id').value;
     const existing = idVal ? (dataCache.projects || []).find(i => Number(i.id) === Number(idVal)) : null;
     const periodEl = document.getElementById('p-period');
@@ -250,6 +288,7 @@ function handleSaveProject(e) {
 
 function handleSaveDoc(e) {
     e.preventDefault();
+    if (!requireAdminSession()) return;
     const idVal = document.getElementById('d-id').value;
     const existing = idVal ? (dataCache.docs || []).find(i => i.id === Number(idVal)) : null;
     const fileInput = document.getElementById('d-img-file');
@@ -279,18 +318,29 @@ function handleSaveDoc(e) {
         showToast('Dokumentasi disimpan.');
     };
     if (fileInput.files && fileInput.files[0]) {
+        const check = validateUploadFile(fileInput.files[0], 'image');
+        if (!check.ok) {
+            showToast(check.error, true);
+            return;
+        }
         const reader = new FileReader();
         reader.onload = evt => finalize(evt.target.result);
         reader.readAsDataURL(fileInput.files[0]);
     } else {
-        finalize(urlInput || fallbackImg);
+        const safeImgUrl = urlInput ? safeUrl(urlInput, true) : fallbackImg;
+        if (urlInput && !safeImgUrl) {
+            showToast('URL gambar harus menggunakan http(s):// yang valid.', true);
+            return;
+        }
+        finalize(safeImgUrl);
     }
 }
 
 function handleSaveExp(e) {
     e.preventDefault();
+    if (!requireAdminSession()) return;
     const idVal = document.getElementById('e-id').value;
-    const existing = idVal ? (dataCache.experiences || []).find(i => i.id === Number(idVal)) : null;
+    const existing = idVal ? (dataCache.experiences || []).find(i => Number(i.id) === Number(idVal)) : null;
     const catEl = document.getElementById('e-category');
     const nextBullets = document.getElementById('e-desc').value.split('\n').map(b => b.trim()).filter(Boolean);
     const payload = {
@@ -301,8 +351,9 @@ function handleSaveExp(e) {
         date: mergeLocalized(existing?.date, document.getElementById('e-date').value.trim()),
         bullets: mergeLocalized(existing?.bullets, nextBullets)
     };
+    if (!Array.isArray(dataCache.experiences)) dataCache.experiences = [];
     if (idVal) {
-        const idx = dataCache.experiences.findIndex(i => i.id === Number(idVal));
+        const idx = dataCache.experiences.findIndex(i => Number(i.id) === Number(idVal));
         if (idx >= 0) dataCache.experiences[idx] = payload;
     } else {
         dataCache.experiences.unshift(payload);
@@ -316,6 +367,7 @@ function handleSaveExp(e) {
 
 function handleSaveSkill(e) {
     e.preventDefault();
+    if (!requireAdminSession()) return;
     const cat = document.getElementById('s-category').value.trim();
     const rawNames = document.getElementById('s-name').value;
     if (!cat || !rawNames.trim()) return;
@@ -339,8 +391,9 @@ function handleSaveSkill(e) {
 
 function handleSaveEdu(e) {
     e.preventDefault();
+    if (!requireAdminSession()) return;
     const idVal = document.getElementById('edu-id').value;
-    const existing = idVal ? (dataCache.education || []).find(i => i.id === Number(idVal)) : null;
+    const existing = idVal ? (dataCache.education || []).find(i => Number(i.id) === Number(idVal)) : null;
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
         inst: mergeLocalized(existing?.inst, document.getElementById('edu-inst').value.trim()),
@@ -349,8 +402,9 @@ function handleSaveEdu(e) {
         grade: mergeLocalized(existing?.grade, document.getElementById('edu-grade').value.trim()),
         desc: mergeLocalized(existing?.desc, document.getElementById('edu-desc').value.trim())
     };
+    if (!Array.isArray(dataCache.education)) dataCache.education = [];
     if (idVal) {
-        const idx = dataCache.education.findIndex(i => i.id === Number(idVal));
+        const idx = dataCache.education.findIndex(i => Number(i.id) === Number(idVal));
         if (idx >= 0) dataCache.education[idx] = payload;
     } else {
         dataCache.education.push(payload);
@@ -364,15 +418,17 @@ function handleSaveEdu(e) {
 
 function handleSaveCert(e) {
     e.preventDefault();
+    if (!requireAdminSession()) return;
     const idVal = document.getElementById('c-id').value;
-    const existing = idVal ? (dataCache.certifications || []).find(i => i.id === Number(idVal)) : null;
+    const existing = idVal ? (dataCache.certifications || []).find(i => Number(i.id) === Number(idVal)) : null;
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
         title: mergeLocalized(existing?.title, document.getElementById('c-title').value.trim()),
         issuer: mergeLocalized(existing?.issuer, document.getElementById('c-issuer').value.trim())
     };
+    if (!Array.isArray(dataCache.certifications)) dataCache.certifications = [];
     if (idVal) {
-        const idx = dataCache.certifications.findIndex(i => i.id === Number(idVal));
+        const idx = dataCache.certifications.findIndex(i => Number(i.id) === Number(idVal));
         if (idx >= 0) dataCache.certifications[idx] = payload;
     } else {
         dataCache.certifications.push(payload);
@@ -525,10 +581,13 @@ const CV_EXTRACTION_SCHEMA = {
     required: ['profile', 'projects', 'experiences', 'skillGroups', 'education', 'certifications']
 };
 
+try { localStorage.removeItem(GEMINI_KEY_STORAGE); } catch (_) {}
+
 function openCVAutoFillModal() {
+    try { localStorage.removeItem(GEMINI_KEY_STORAGE); } catch (_) {}
     const keyInput = document.getElementById('cv-gemini-key');
     if (keyInput) {
-        keyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+        keyInput.value = sessionStorage.getItem(GEMINI_KEY_STORAGE) || '';
     }
     const statusBox = document.getElementById('cvStatusBox');
     if (statusBox) statusBox.style.display = 'none';
@@ -585,8 +644,9 @@ async function extractTextFromPdfBuffer(arrayBuffer) {
 
 async function processSelectedCVFile(file) {
     if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        showToast('Harap pilih file dengan format PDF (.pdf).', true);
+    const check = validateUploadFile(file, 'pdf');
+    if (!check.ok) {
+        showToast(check.error, true);
         return;
     }
     selectedCVFile = file;
@@ -1160,7 +1220,9 @@ async function handleAnalyzeCV() {
     const sourceText = isTextMode ? pastedText : selectedCVText;
 
     if (apiKey) {
-        localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+        sessionStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+    } else {
+        sessionStorage.removeItem(GEMINI_KEY_STORAGE);
     }
 
     const analyzeBtn = document.getElementById('cvAnalyzeBtn');
@@ -1211,7 +1273,7 @@ async function handleAnalyzeCV() {
             text: promptText
         });
 
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/interactions?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/interactions';
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
@@ -1357,6 +1419,7 @@ function renderCVPreview(data) {
 }
 
 function applyExtractedCVData() {
+    if (!requireAdminSession()) return;
     if (!extractedCVResult) return;
     const mode = document.getElementById('cv-update-mode')?.value || 'replace';
     const isMerge = mode === 'merge';

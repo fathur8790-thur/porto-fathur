@@ -5,7 +5,14 @@
             templateId: "template_an43wjc"
         };
         if (window.emailjs && EMAILJS_CONFIG.publicKey !== "YOUR_EMAILJS_PUBLIC_KEY") {
-            emailjs.init(EMAILJS_CONFIG.publicKey);
+            emailjs.init({
+                publicKey: EMAILJS_CONFIG.publicKey,
+                blockHeadless: true,
+                limitRate: {
+                    id: 'portfolio_contact_rate',
+                    throttle: 60000
+                }
+            });
         }
 
         const firebaseConfig = {
