@@ -8,6 +8,7 @@
       "_headers",
       "README.md",
       "**/.*",
+      "**/.*/**",
       "**/node_modules/**"
     ],
     "headers": [
