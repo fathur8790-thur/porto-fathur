@@ -99,6 +99,8 @@
                 document.getElementById('project-modal-title').textContent = 'Edit Proyek';
                 document.getElementById('p-id').value = item.id;
                 document.getElementById('p-badge').value = tVal(item.badge);
+                const periodEl = document.getElementById('p-period');
+                if (periodEl) periodEl.value = tVal(item.period);
                 document.getElementById('p-title').value = tVal(item.title);
                 document.getElementById('p-desc').value = tVal(item.desc);
                 document.getElementById('p-tech').value = Array.isArray(item.tech) ? item.tech.join(', ') : '';
@@ -201,25 +203,40 @@
         }
 
 
+        function syncDefaultProjects() {
+            if (!confirm('Sinkronkan 3 proyek terbaru (Smart Solar TA, Faaz Wisata, & Kamus Web Dev) beserta link live-nya ke Firebase? Bagian Pengalaman, Sertifikasi, Profil, dan Dokumentasi Anda tidak akan diubah.')) {
+                return;
+            }
+            dataCache.projects = JSON.parse(JSON.stringify(defaultData.projects));
+            activeProjectFilter = '__ALL__';
+            persistSection('projects');
+            renderProjects();
+            showToast('3 Proyek & tautan live berhasil disinkronkan!');
+        }
+
+
 // ---------------------------------------------------------------
 // Save handlers (add + edit, one function per section)
 // ---------------------------------------------------------------
 function handleSaveProject(e) {
     e.preventDefault();
     const idVal = document.getElementById('p-id').value;
-    const existing = idVal ? (dataCache.projects || []).find(i => i.id === Number(idVal)) : null;
+    const existing = idVal ? (dataCache.projects || []).find(i => Number(i.id) === Number(idVal)) : null;
+    const periodEl = document.getElementById('p-period');
+    const periodVal = periodEl ? periodEl.value.trim() : (existing?.period || '');
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
         badge: mergeLocalized(existing?.badge, document.getElementById('p-badge').value.trim()),
-        period: existing?.period || '',
+        period: periodVal,
         title: mergeLocalized(existing?.title, document.getElementById('p-title').value.trim()),
         desc: mergeLocalized(existing?.desc, document.getElementById('p-desc').value.trim()),
         tech: document.getElementById('p-tech').value.split(',').map(t => t.trim()).filter(Boolean),
         demo: document.getElementById('p-demo').value.trim(),
         github: document.getElementById('p-github').value.trim()
     };
+    if (!Array.isArray(dataCache.projects)) dataCache.projects = [];
     if (idVal) {
-        const idx = dataCache.projects.findIndex(i => i.id === Number(idVal));
+        const idx = dataCache.projects.findIndex(i => Number(i.id) === Number(idVal));
         if (idx >= 0) dataCache.projects[idx] = payload;
     } else {
         dataCache.projects.unshift(payload);

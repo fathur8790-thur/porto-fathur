@@ -12,7 +12,27 @@
                       id: "Mengembangkan sistem pemantauan energi surya berbasis IoT dan optimasi beban otomatis menggunakan ESP32 serta Firebase Realtime Database.\nMembangun dashboard web real-time untuk memantau enam parameter: tegangan, arus, daya, suhu, kelembapan, dan intensitas cahaya."
                   },
                   tech: ["ESP32", "Firebase RTDB", "Machine Learning", "IoT", "Web Dashboard"],
-                  demo: "", github: "" }
+                  demo: "https://collect-data-solar-panel.web.app/", github: "" },
+                { id: 2,
+                  badge: { en: "Personal Project · Web App", id: "Proyek Mandiri · Web App" },
+                  period: "2026",
+                  title: "Faaz Wisata — Tour & Travel Nusantara",
+                  desc: {
+                      en: "Built a modern Indonesian tour & travel web platform showcasing Open Trip, Private Trip, Corporate Trip, Study Tour, and Honeymoon packages.\nIncludes interactive destination exploration, customizable trip planning, and direct WhatsApp consultation workflow.",
+                      id: "Membangun website layanan perjalanan wisata Nusantara yang menghadirkan paket Open Trip, Private Trip, Corporate Trip, Study Tour, hingga Honeymoon.\nDilengkapi eksplorasi destinasi interaktif, perencana itinerary fleksibel, serta alur konsultasi langsung via WhatsApp."
+                  },
+                  tech: ["Next.js", "React", "Responsive UI", "Vercel", "WhatsApp Flow"],
+                  demo: "https://website-faaaz.vercel.app/", github: "" },
+                { id: 3,
+                  badge: { en: "Personal Project · Web Tool", id: "Proyek Mandiri · Web Tool" },
+                  period: "2026",
+                  title: "Kamus Web Dev — Reference & Playground",
+                  desc: {
+                      en: "Created an interactive web development glossary and Website Playground covering HTML, CSS, JavaScript, React, backend, security, testing, and deployment.\nFeatures a clickable webpage anatomy map, category search, learning progress tracker, and offline-ready PWA support.",
+                      id: "Membuat kamus istilah web development dan Website Playground interaktif mencakup HTML, CSS, JavaScript, React, backend, keamanan, testing, hingga deployment.\nDilengkapi peta anatomi halaman web interaktif, pencarian kategori, pelacakan progres belajar, serta dukungan PWA offline."
+                  },
+                  tech: ["HTML5", "CSS3", "JavaScript", "Interactive Playground", "PWA", "GitHub Pages"],
+                  demo: "https://fathur8790-thur.github.io/kamus-web-dev/", github: "https://github.com/fathur8790-thur/kamus-web-dev" }
             ],
             docs: [
                 { id: 1,

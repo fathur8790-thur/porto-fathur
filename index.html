@@ -25,7 +25,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
-<link href="css/style.css?v=20261204" rel="stylesheet"/></head>
+<link href="css/style.css?v=20261205" rel="stylesheet"/></head>
 <body>
 <div class="mode-banner" id="modeBanner">
         Mode Pratinjau Lokal — perubahan hanya tersimpan di browser ini. Hubungkan Firebase agar data tersinkron untuk semua pengunjung.
@@ -118,8 +118,12 @@
 <div class="container">
 <div class="section-header">
 <div><span class="section-tag" data-i18n="projects.tag">Featured Works</span><h2 class="section-title" data-i18n="projects.title">Featured Projects</h2></div>
+<div class="section-header-actions">
+<button class="btn-add-section btn-sync-projects" onclick="syncDefaultProjects()"><i class="fa-solid fa-rotate"></i> Sync 3 Proyek</button>
 <button class="btn-add-section" onclick="openAddModal('project')"><i class="fa-solid fa-plus"></i> Tambah Proyek</button>
 </div>
+</div>
+<div class="filter-chips" id="projects-filters"></div>
 <div class="projects-grid" id="projects-container"></div>
 </div>
 </section>
@@ -272,11 +276,21 @@
 <div class="modal-header"><h3 id="project-modal-title">Tambah Proyek</h3><button class="modal-close" onclick="closeModal('modal-project')">×</button></div>
 <form onsubmit="handleSaveProject(event)">
 <input id="p-id" type="hidden"/>
-<div class="form-group"><label>Kategori / Tag Proyek</label><input class="form-control" id="p-badge" placeholder="Contoh: Final Project / IoT Capstone" required="" type="text"/></div>
-<div class="form-group"><label>Judul Proyek</label><input class="form-control" id="p-title" placeholder="Contoh: Smart Solar Load System" required="" type="text"/></div>
-<div class="form-group"><label>Deskripsi Proyek</label><textarea class="form-control" id="p-desc" placeholder="Jelaskan fungsionalitas dan peran Anda..." required=""></textarea></div>
-<div class="form-group"><label>Teknologi / Tools (pisahkan dengan koma)</label><input class="form-control" id="p-tech" placeholder="ESP32, Firebase, Machine Learning, C++" required="" type="text"/></div>
-<div class="form-group"><label>Link Demo (opsional)</label><input class="form-control" id="p-demo" placeholder="https://..." type="url"/></div>
+<div class="form-group">
+<label>Kategori / Tag Proyek</label>
+<input class="form-control" id="p-badge" list="project-badge-list" placeholder="Contoh: Personal Project · Web App / Final Project · IoT &amp; ML" required="" type="text"/>
+<datalist id="project-badge-list">
+<option value="Personal Project · Web App"></option>
+<option value="Personal Project · Fullstack Web"></option>
+<option value="Personal Project · Web Tool"></option>
+<option value="Final Project · IoT &amp; ML"></option>
+</datalist>
+</div>
+<div class="form-group"><label>Periode / Tahun (opsional)</label><input class="form-control" id="p-period" placeholder="Contoh: 2026 atau 2022 – 2026" type="text"/></div>
+<div class="form-group"><label>Judul Proyek</label><input class="form-control" id="p-title" placeholder="Contoh: Smart Solar Optimization System" required="" type="text"/></div>
+<div class="form-group"><label>Deskripsi Proyek (satu poin per baris untuk bullet list)</label><textarea class="form-control" id="p-desc" placeholder="Jelaskan fungsionalitas dan peran Anda..." required=""></textarea></div>
+<div class="form-group"><label>Teknologi / Tools (pisahkan dengan koma)</label><input class="form-control" id="p-tech" placeholder="Next.js, React, ESP32, Firebase RTDB" required="" type="text"/></div>
+<div class="form-group"><label>Link Website / Live Demo (opsional)</label><input class="form-control" id="p-demo" placeholder="https://..." type="url"/></div>
 <div class="form-group"><label>Link GitHub (opsional)</label><input class="form-control" id="p-github" placeholder="https://github.com/..." type="url"/></div>
 <button class="btn-primary form-btn-submit" type="submit">Simpan Proyek</button>
 </form>
@@ -561,10 +575,10 @@ Awards: Bank Indonesia Scholarship Awardee (GenBI)..." rows="3"></textarea></div
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
-    <script src="js/config.js?v=20261204"></script>
-    <script src="js/data.js?v=20261204"></script>
-    <script src="js/render.js?v=20261204"></script>
-    <script src="js/admin.js?v=20261204"></script>
-    <script src="js/features.js?v=20261204"></script>
+    <script src="js/config.js?v=20261205"></script>
+    <script src="js/data.js?v=20261205"></script>
+    <script src="js/render.js?v=20261205"></script>
+    <script src="js/admin.js?v=20261205"></script>
+    <script src="js/features.js?v=20261205"></script>
 </body>
 </html>

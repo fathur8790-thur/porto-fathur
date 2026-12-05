@@ -48,15 +48,66 @@
 
         function renderAll() { Object.keys(defaultData).forEach(renderSection); }
 
+        let activeProjectFilter = '__ALL__';
+        function inferProjectGroup(item) {
+            const raw = `${tVal(item?.badge)} ${tVal(item?.category)}`;
+            if (/personal|mandiri|independent|side/i.test(raw)) return 'Personal Project';
+            if (/final|tugas\s*akhir|capstone|thesis|skripsi/i.test(raw)) return 'Final Project';
+            const prefix = tVal(item?.badge).split(/[·|\/]/)[0].trim();
+            return prefix || 'Project';
+        }
+
+        function formatProjectGroupLabel(group) {
+            const lang = getActiveLang();
+            if (group === 'Final Project') return lang === 'id' ? 'Tugas Akhir' : 'Final Project';
+            if (group === 'Personal Project') return lang === 'id' ? 'Proyek Mandiri' : 'Personal Project';
+            return group;
+        }
+
+        function setProjectFilter(group) {
+            activeProjectFilter = group || '__ALL__';
+            renderProjects();
+        }
+
         function renderProjects() {
             const list = asList(dataCache.projects);
             const lang = getActiveLang();
+            const allLabel = lang === 'id' ? 'Semua' : 'All';
             const techLabel = lang === 'id' ? 'Teknologi & Stack' : 'Tech Stack';
-            document.getElementById('projects-container').innerHTML = list.map(item => {
+            const visitLabel = lang === 'id' ? 'Kunjungi Website' : 'Visit Project';
+
+            const groups = ['__ALL__', ...new Set(list.map(inferProjectGroup).filter(Boolean))];
+            if (activeProjectFilter !== '__ALL__' && !groups.includes(activeProjectFilter)) {
+                activeProjectFilter = '__ALL__';
+            }
+            const filterContainer = document.getElementById('projects-filters');
+            if (filterContainer) {
+                if (groups.length > 2) {
+                    filterContainer.style.display = 'flex';
+                    filterContainer.innerHTML = groups.map(g => {
+                        const count = g === '__ALL__' ? list.length : list.filter(i => inferProjectGroup(i) === g).length;
+                        const label = g === '__ALL__' ? allLabel : formatProjectGroupLabel(g);
+                        return `<button class="filter-chip ${g === activeProjectFilter ? 'active' : ''}" data-category="${esc(g)}" onclick="setProjectFilter(this.dataset.category)">${esc(label)} <span class="chip-count">${count}</span></button>`;
+                    }).join('');
+                } else {
+                    filterContainer.style.display = 'none';
+                    filterContainer.innerHTML = '';
+                }
+            }
+
+            const filtered = activeProjectFilter === '__ALL__' ? list : list.filter(item => inferProjectGroup(item) === activeProjectFilter);
+            const emptyMsg = lang === 'id' ? 'Belum ada proyek yang ditampilkan.' : 'No projects to display yet.';
+            if (!filtered.length) {
+                document.getElementById('projects-container').innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                return;
+            }
+
+            document.getElementById('projects-container').innerHTML = filtered.map(item => {
                 const demoUrl = safeUrl(item.demo);
                 const githubUrl = safeUrl(item.github);
                 const techList = Array.isArray(item.tech) ? item.tech : [];
                 const badge = tVal(item.badge);
+                const isPersonal = inferProjectGroup(item) === 'Personal Project';
                 const period = tVal(item.period);
                 const title = tVal(item.title);
                 const descRaw = tVal(item.desc);
@@ -64,6 +115,9 @@
                 const descHtml = descLines.length > 1
                     ? `<ul class="project-bullets">${descLines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
                     : `<p class="project-desc">${esc(descRaw)}</p>`;
+                const titleHtml = demoUrl
+                    ? `<a class="project-title-link" href="${esc(demoUrl)}" target="_blank" rel="noopener">${esc(title)}</a>`
+                    : esc(title);
                 return `
                 <div class="project-card">
                     <div class="card-actions">
@@ -72,18 +126,18 @@
                     </div>
                     <div class="project-main">
                         <div class="project-meta-top">
-                            <span class="project-badge">${esc(badge)}</span>
+                            <span class="project-badge ${isPersonal ? 'personal' : ''}">${esc(badge)}</span>
                             ${period ? `<span class="project-period"><i class="fa-regular fa-calendar"></i> ${esc(period)}</span>` : ''}
                         </div>
-                        <h3 class="project-title">${esc(title)}</h3>
+                        <h3 class="project-title">${titleHtml}</h3>
                         ${descHtml}
                     </div>
                     <div class="project-aside">
                         <div class="project-tech-label">${esc(techLabel)}</div>
                         <div class="tech-stack">${techList.map(t => `<span class="tech-pill">${esc(t)}</span>`).join('')}</div>
                         ${(demoUrl || githubUrl) ? `<div class="project-links">
-                            ${demoUrl ? `<a href="${esc(demoUrl)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Demo</a>` : ''}
-                            ${githubUrl ? `<a href="${esc(githubUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>` : ''}
+                            ${demoUrl ? `<a class="project-link-btn primary" href="${esc(demoUrl)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(visitLabel)}</a>` : ''}
+                            ${githubUrl ? `<a class="project-link-btn" href="${esc(githubUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>` : ''}
                         </div>` : ''}
                     </div>
                 </div>

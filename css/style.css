@@ -266,12 +266,17 @@
         .section-tag { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent-cyan); display: block; margin-bottom: 6px; }
         .section-title { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.5px; }
 
+        .section-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .btn-add-section {
             background: rgba(6, 182, 212, 0.1); border: 1px dashed var(--accent-cyan); color: var(--accent-cyan);
             padding: 8px 16px; border-radius: var(--radius-md); font-size: 0.85rem; font-weight: 600; cursor: pointer;
             display: none; align-items: center; gap: 6px; transition: var(--transition); font-family: inherit;
         }
         .btn-add-section:hover { background: rgba(6, 182, 212, 0.2); transform: translateY(-2px); }
+        .btn-add-section.btn-sync-projects {
+            background: rgba(16, 185, 129, 0.1); border-color: var(--accent-emerald); color: var(--accent-emerald);
+        }
+        .btn-add-section.btn-sync-projects:hover { background: rgba(16, 185, 129, 0.2); }
         body.admin-mode-active .btn-add-section { display: inline-flex; }
         body.admin-mode-active .profile-edit-btn { display: inline-flex !important; }
         body.admin-mode-active .cv-autofill-btn {
@@ -328,6 +333,9 @@
             color: var(--accent-emerald); background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25);
             padding: 3px 9px; border-radius: var(--radius-sm);
         }
+        .project-badge.personal {
+            color: var(--accent-cyan); background: rgba(6, 182, 212, 0.12); border-color: rgba(6, 182, 212, 0.3);
+        }
         .project-period {
             display: inline-flex; align-items: center; gap: 5px;
             font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
@@ -335,6 +343,8 @@
             padding: 3px 9px; border-radius: var(--radius-sm);
         }
         .project-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 10px; padding-right: 24px; }
+        .project-title-link { color: inherit; text-decoration: none; transition: var(--transition); }
+        .project-title-link:hover { color: var(--accent-cyan); }
         .project-desc { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 18px; flex-grow: 1; }
         .project-bullets {
             padding-left: 18px; list-style: disc; font-size: 0.92rem; color: var(--text-secondary);
@@ -343,17 +353,25 @@
         .project-bullets li { margin-bottom: 6px; }
         .project-bullets li:last-child { margin-bottom: 0; }
         .project-tech-label { display: none; }
-        .tech-stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; margin-bottom: 12px; }
+        .tech-stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; margin-bottom: 14px; }
         .tech-pill {
             font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; padding: 3px 8px; background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--accent-cyan);
         }
-        .project-links { display: flex; gap: 10px; margin-top: 8px; }
-        .project-links a {
-            font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); text-decoration: none;
-            display: inline-flex; align-items: center; gap: 5px; transition: var(--transition);
+        .project-links { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+        .project-link-btn {
+            font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: var(--radius-sm);
+            background: var(--bg-glass); border: 1px solid var(--border-color); transition: var(--transition);
         }
-        .project-links a:hover { color: var(--accent-cyan); }
+        .project-link-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); transform: translateY(-1px); }
+        .project-link-btn.primary {
+            background: rgba(6, 182, 212, 0.12); border-color: rgba(6, 182, 212, 0.35); color: var(--accent-cyan);
+        }
+        .project-link-btn.primary:hover {
+            background: var(--accent-cyan); border-color: var(--accent-cyan); color: #0b0f19;
+            box-shadow: 0 6px 16px -4px rgba(6, 182, 212, 0.45);
+        }
         .project-card:only-child {
             display: grid; grid-template-columns: 1.55fr 0.85fr; gap: 28px; align-items: stretch;
             padding: 32px; border-color: rgba(6, 182, 212, 0.25);
@@ -371,6 +389,7 @@
         }
         .project-card:only-child .tech-stack { margin-top: 0; margin-bottom: 0; gap: 8px; }
         .project-card:only-child .tech-pill { font-size: 0.78rem; padding: 5px 10px; }
+        .project-card:only-child .project-links { margin-top: 16px; }
 
         .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
         .filter-chip {
