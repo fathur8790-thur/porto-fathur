@@ -30,13 +30,23 @@
             return [];
         }
 
+        function normalizeCredibleText(str) {
+            return String(str || '')
+                .replace(/S\.Tr\.T\.Kom/gi, 'S.Tr.T.')
+                .replace(/\bVibe\s+Coder\s+/gi, '')
+                .replace(/Realitionship/gi, 'Relationship');
+        }
+
         // Render functions (all user text passed through esc())
         // ---------------------------------------------------------------
         function renderSection(key) {
             try {
                 if (key === 'projects') renderProjects();
                 else if (key === 'docs') renderDocs();
-                else if (key === 'experiences') renderExperiences();
+                else if (key === 'experiences') {
+                    renderExperiences();
+                    renderProfileStats();
+                }
                 else if (key === 'skills') renderSkills();
                 else if (key === 'education') renderEducation();
                 else if (key === 'certifications') renderCertifications();
@@ -46,7 +56,9 @@
             }
         }
 
-        function renderAll() { Object.keys(defaultData).forEach(renderSection); }
+        function renderAll() {
+            Object.keys(defaultData).forEach(renderSection);
+        }
 
         let activeProjectFilter = '__ALL__';
         function inferProjectGroup(item) {
@@ -73,8 +85,7 @@
             const list = asList(dataCache.projects);
             const lang = getActiveLang();
             const allLabel = lang === 'id' ? 'Semua' : 'All';
-            const techLabel = lang === 'id' ? 'Teknologi & Stack' : 'Tech Stack';
-            const visitLabel = lang === 'id' ? 'Kunjungi Website' : 'Visit Project';
+            const visitLabel = lang === 'id' ? 'Kunjungi Website' : 'Visit Website';
 
             const groups = ['__ALL__', ...new Set(list.map(inferProjectGroup).filter(Boolean))];
             if (activeProjectFilter !== '__ALL__' && !groups.includes(activeProjectFilter)) {
@@ -87,7 +98,7 @@
                     filterContainer.innerHTML = groups.map(g => {
                         const count = g === '__ALL__' ? list.length : list.filter(i => inferProjectGroup(i) === g).length;
                         const label = g === '__ALL__' ? allLabel : formatProjectGroupLabel(g);
-                        return `<button class="filter-chip ${g === activeProjectFilter ? 'active' : ''}" data-category="${esc(g)}" onclick="setProjectFilter(this.dataset.category)">${esc(label)} <span class="chip-count">${count}</span></button>`;
+                        return `<button type="button" class="filter-chip ${g === activeProjectFilter ? 'active' : ''}" data-category="${esc(g)}" onclick="setProjectFilter(this.dataset.category)">${esc(label)} <span class="chip-count">${count}</span></button>`;
                     }).join('');
                 } else {
                     filterContainer.style.display = 'none';
@@ -97,97 +108,129 @@
 
             const filtered = activeProjectFilter === '__ALL__' ? list : list.filter(item => inferProjectGroup(item) === activeProjectFilter);
             const emptyMsg = lang === 'id' ? 'Belum ada proyek yang ditampilkan.' : 'No projects to display yet.';
+            const container = document.getElementById('projects-container');
+            if (!container) return;
             if (!filtered.length) {
-                document.getElementById('projects-container').innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                container.innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
                 return;
             }
 
-            document.getElementById('projects-container').innerHTML = filtered.map(item => {
+            container.innerHTML = filtered.map((item, idx) => {
                 const demoUrl = safeUrl(item.demo);
                 const githubUrl = safeUrl(item.github);
+                const imgUrl = safeUrl(item.image || item.img, true);
                 const techList = Array.isArray(item.tech) ? item.tech : [];
                 const badge = tVal(item.badge);
-                const isPersonal = inferProjectGroup(item) === 'Personal Project';
                 const period = tVal(item.period);
                 const title = tVal(item.title);
                 const descRaw = tVal(item.desc);
                 const descLines = descRaw.split('\n').map(l => l.replace(/^[•●▪▸\-*]\s*/, '').trim()).filter(Boolean);
                 const descHtml = descLines.length > 1
-                    ? `<ul class="project-bullets">${descLines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
+                    ? `<ul class="project-bullets">${descLines.slice(0, 3).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
                     : `<p class="project-desc">${esc(descRaw)}</p>`;
                 const titleHtml = demoUrl
                     ? `<a class="project-title-link" href="${esc(demoUrl)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`
                     : esc(title);
+                const prjCode = `PRJ-${String(idx + 1).padStart(2, '0')}`;
+                const isHardware = /\b(?:iot|esp32|solar|embedded|ml|hardware|sensor|cart)\b/i.test(`${badge} ${techList.join(' ')}`);
+                const visualHtml = imgUrl
+                    ? `<img src="${esc(imgUrl)}" alt="${esc(title)}" loading="lazy">`
+                    : `<div class="project-visual-fallback" aria-hidden="true">
+                            <div class="project-fallback-top">
+                                <span class="project-fallback-id">${esc(prjCode)}</span>
+                                <span class="project-fallback-icon">${svgIcon(isHardware ? 'cpu' : 'code')}</span>
+                            </div>
+                            <div class="project-fallback-bottom">
+                                <span class="project-fallback-label">${esc(badge || 'Project')}</span>
+                            </div>
+                       </div>`;
+
                 return `
-                <div class="project-card">
+                <article class="project-card">
                     <div class="card-actions">
-                        <button class="btn-icon-item btn-edit-item" onclick="openEditModal('project', ${Number(item.id)})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn-icon-item btn-del-item" onclick="deleteItem('projects', ${Number(item.id)})" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('project', ${Number(item.id)})" title="Edit" aria-label="Edit project">${svgIcon('pencil')}</button>
+                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('projects', ${Number(item.id)})" title="Hapus" aria-label="Delete project">${svgIcon('trash')}</button>
                     </div>
-                    <div class="project-main">
+                    <div class="project-visual">${visualHtml}</div>
+                    <div class="project-body">
                         <div class="project-meta-top">
-                            <span class="project-badge ${isPersonal ? 'personal' : ''}">${esc(badge)}</span>
-                            ${period ? `<span class="project-period"><i class="fa-regular fa-calendar"></i> ${esc(period)}</span>` : ''}
+                            <span class="project-badge">${esc(badge)}</span>
+                            ${period ? `<span class="project-period">${esc(period)}</span>` : ''}
                         </div>
                         <h3 class="project-title">${titleHtml}</h3>
                         ${descHtml}
+                        <div class="project-footer">
+                            <div class="tech-stack">${techList.map(t => `<span class="tech-pill">${esc(t)}</span>`).join('')}</div>
+                            ${(demoUrl || githubUrl) ? `<div class="project-links">
+                                ${demoUrl ? `<a class="project-link-btn primary" href="${esc(demoUrl)}" target="_blank" rel="noopener noreferrer"><span>${esc(visitLabel)}</span> ${svgIcon('arrow-up-right')}</a>` : ''}
+                                ${githubUrl ? `<a class="project-link-btn" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer"><span>GitHub</span> ${svgIcon('arrow-up-right')}</a>` : ''}
+                            </div>` : ''}
+                        </div>
                     </div>
-                    <div class="project-aside">
-                        <div class="project-tech-label">${esc(techLabel)}</div>
-                        <div class="tech-stack">${techList.map(t => `<span class="tech-pill">${esc(t)}</span>`).join('')}</div>
-                        ${(demoUrl || githubUrl) ? `<div class="project-links">
-                            ${demoUrl ? `<a class="project-link-btn primary" href="${esc(demoUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(visitLabel)}</a>` : ''}
-                            ${githubUrl ? `<a class="project-link-btn" href="${esc(githubUrl)}" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> GitHub</a>` : ''}
-                        </div>` : ''}
-                    </div>
-                </div>
-            `;
+                </article>`;
             }).join('');
         }
 
         let activeDocFilter = '__ALL__';
         function renderDocs() {
             const list = asList(dataCache.docs);
-            const allLabel = getActiveLang() === 'id' ? 'Semua' : 'All';
+            const docsSection = document.getElementById('docs');
+            if (docsSection) {
+                docsSection.hidden = (list.length === 0 && !adminMode);
+            }
+            if (list.length === 0 && !adminMode) return;
+
+            const lang = getActiveLang();
+            const allLabel = lang === 'id' ? 'Semua' : 'All';
             const categories = ['__ALL__', ...new Set(list.map(d => tVal(d.category)).filter(Boolean))];
             if (activeDocFilter !== '__ALL__' && !categories.includes(activeDocFilter)) {
                 activeDocFilter = '__ALL__';
             }
-            document.getElementById('docs-filters').innerHTML = categories.map(c => {
-                const label = c === '__ALL__' ? allLabel : c;
-                return `
-                <button class="filter-chip ${c === activeDocFilter ? 'active' : ''}" data-category="${esc(c)}" onclick="setDocFilter(this.dataset.category)">${esc(label)}</button>
-            `;
-            }).join('');
+            const filtersEl = document.getElementById('docs-filters');
+            if (filtersEl) {
+                if (categories.length > 2) {
+                    filtersEl.style.display = 'flex';
+                    filtersEl.innerHTML = categories.map(c => {
+                        const label = c === '__ALL__' ? allLabel : c;
+                        return `<button type="button" class="filter-chip ${c === activeDocFilter ? 'active' : ''}" data-category="${esc(c)}" onclick="setDocFilter(this.dataset.category)">${esc(label)}</button>`;
+                    }).join('');
+                } else {
+                    filtersEl.style.display = 'none';
+                    filtersEl.innerHTML = '';
+                }
+            }
 
             const filtered = activeDocFilter === '__ALL__' ? list : list.filter(d => tVal(d.category) === activeDocFilter);
-            const emptyMsg = getActiveLang() === 'id' ? 'Belum ada item dokumentasi.' : 'No documentation items yet.';
+            const container = document.getElementById('docs-container');
+            if (!container) return;
             if (!filtered.length) {
-                document.getElementById('docs-container').innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                const emptyMsg = lang === 'id'
+                    ? 'Belum ada foto dokumentasi. Bagian ini otomatis tersembunyi bagi pengunjung publik sampai Anda menambahkan minimal 1 item.'
+                    : 'No documentation photos yet. This section stays hidden from public visitors until at least one item is added.';
+                container.innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
                 return;
             }
-            document.getElementById('docs-container').innerHTML = filtered.map(item => {
+            container.innerHTML = filtered.map(item => {
                 const imgUrl = safeUrl(item.img, true);
                 const cat = tVal(item.category);
                 const title = tVal(item.title);
                 const caption = tVal(item.caption);
                 const docId = Number(item.id);
                 return `
-                <div class="doc-card">
+                <article class="doc-card">
                     <div class="doc-img-box" onclick="openLightboxById(${docId})">
-                        <img src="${esc(imgUrl)}" alt="${esc(title)}">
+                        <img src="${esc(imgUrl)}" alt="${esc(title)}" loading="lazy">
                     </div>
                     <div class="doc-content">
                         <span class="doc-category">${esc(cat)}</span>
-                        <h4 class="doc-title">${esc(title)}</h4>
+                        <h3 class="doc-title">${esc(title)}</h3>
                         <p class="doc-caption">${esc(caption)}</p>
                         <div class="doc-admin-bar">
-                            <button type="button" class="doc-admin-btn edit" onclick="openEditModal('doc', ${docId})"><i class="fa-solid fa-pen"></i> Edit</button>
-                            <button type="button" class="doc-admin-btn del" onclick="deleteItem('docs', ${docId})"><i class="fa-solid fa-trash"></i> Hapus</button>
+                            <button type="button" class="doc-admin-btn edit" onclick="openEditModal('doc', ${docId})">${svgIcon('pencil')} Edit</button>
+                            <button type="button" class="doc-admin-btn del" onclick="deleteItem('docs', ${docId})">${svgIcon('trash')} Hapus</button>
                         </div>
                     </div>
-                </div>
-            `;
+                </article>`;
             }).join('');
         }
 
@@ -200,7 +243,7 @@
             document.getElementById('lightbox').classList.add('active');
         }
         function openLightboxById(id) {
-            const item = (dataCache.docs || []).find(d => Number(d.id) === Number(id));
+            const item = asList(dataCache.docs).find(d => Number(d.id) === Number(id));
             if (!item) return;
             openLightbox(item.img, tVal(item.title), tVal(item.caption));
         }
@@ -230,7 +273,8 @@
 
         function renderExperiences() {
             const list = asList(dataCache.experiences);
-            const allLabel = getActiveLang() === 'id' ? 'Semua' : 'All';
+            const lang = getActiveLang();
+            const allLabel = lang === 'id' ? 'Semua' : 'All';
             const categories = ['__ALL__', ...new Set(list.map(inferExpCategory).filter(Boolean))];
             if (activeExpFilter !== '__ALL__' && !categories.includes(activeExpFilter)) {
                 activeExpFilter = '__ALL__';
@@ -240,140 +284,202 @@
                 filterContainer.innerHTML = categories.map(c => {
                     const count = c === '__ALL__' ? list.length : list.filter(i => inferExpCategory(i) === c).length;
                     const label = c === '__ALL__' ? allLabel : formatExpCategoryLabel(c);
-                    return `<button class="filter-chip ${c === activeExpFilter ? 'active' : ''}" data-category="${esc(c)}" onclick="setExpFilter(this.dataset.category)">${esc(label)} <span class="chip-count">${count}</span></button>`;
+                    return `<button type="button" class="filter-chip ${c === activeExpFilter ? 'active' : ''}" data-category="${esc(c)}" onclick="setExpFilter(this.dataset.category)">${esc(label)} <span class="chip-count">${count}</span></button>`;
                 }).join('');
             }
 
             const filtered = activeExpFilter === '__ALL__' ? list : list.filter(item => inferExpCategory(item) === activeExpFilter);
-            const emptyMsg = getActiveLang() === 'id' ? 'Belum ada pengalaman yang ditampilkan.' : 'No experience entries yet.';
+            const container = document.getElementById('experience-container');
+            if (!container) return;
+            const emptyMsg = lang === 'id' ? 'Belum ada pengalaman yang ditampilkan.' : 'No experience entries yet.';
             if (!filtered.length) {
-                document.getElementById('experience-container').innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                container.innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
                 return;
             }
-            document.getElementById('experience-container').innerHTML = filtered.map(item => {
+            container.innerHTML = filtered.map(item => {
                 const bullets = tArr(item.bullets);
                 const cat = inferExpCategory(item);
                 const catDisplay = formatExpCategoryLabel(cat);
                 const isOrg = /org|volunteer|himpunan/i.test(cat);
                 return `
-                <div class="timeline-item ${isOrg ? 'is-org' : ''}">
-                    <div class="timeline-dot"></div>
+                <article class="timeline-item ${isOrg ? 'is-org' : ''}">
+                    <div class="timeline-dot" aria-hidden="true"></div>
                     <div class="timeline-card">
                         <div class="card-actions">
-                            <button class="btn-icon-item btn-edit-item" onclick="openEditModal('exp', ${Number(item.id)})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button class="btn-icon-item btn-del-item" onclick="deleteItem('experiences', ${Number(item.id)})" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                            <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('exp', ${Number(item.id)})" title="Edit" aria-label="Edit experience">${svgIcon('pencil')}</button>
+                            <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('experiences', ${Number(item.id)})" title="Hapus" aria-label="Delete experience">${svgIcon('trash')}</button>
                         </div>
                         <div class="timeline-card-header">
-                            <div><h3 class="timeline-role">${esc(tVal(item.role))}</h3><div class="timeline-company">${esc(tVal(item.company))}</div></div>
+                            <div>
+                                <h3 class="timeline-role">${esc(tVal(item.role))}</h3>
+                                <div class="timeline-company">${esc(tVal(item.company))}</div>
+                            </div>
                             <div class="timeline-meta-right">
                                 <span class="timeline-badge ${isOrg ? 'org' : ''}">${esc(catDisplay)}</span>
                                 <span class="timeline-date">${esc(tVal(item.date))}</span>
                             </div>
                         </div>
-                        <div class="timeline-desc"><ul style="padding-left: 20px; list-style: disc;">
-                            ${bullets.map(b => `<li style="margin-bottom: 4px;">${esc(b)}</li>`).join('')}
-                        </ul></div>
+                        <div class="timeline-desc">
+                            <ul>
+                                ${bullets.map(b => `<li>${esc(b)}</li>`).join('')}
+                            </ul>
+                        </div>
                     </div>
-                </div>
-            `;
+                </article>`;
             }).join('');
         }
 
         function getSkillCategoryIcon(cat) {
             const c = String(cat || '').toLowerCase();
-            if (/embedded|hardware|iot/.test(c)) return 'fa-microchip';
-            if (/program|code|tool|web|software/.test(c)) return 'fa-code';
-            if (/leader|soft|manage|comm/.test(c)) return 'fa-users-gear';
-            if (/lang|bahasa/.test(c)) return 'fa-language';
-            if (/cloud|data|ai|ml/.test(c)) return 'fa-cloud';
-            return 'fa-code-branch';
+            if (/embedded|hardware|iot/.test(c)) return 'cpu';
+            if (/program|code|tool|web|software/.test(c)) return 'code';
+            if (/leader|soft|standard|kepemimpinan|work/.test(c)) return 'shield';
+            return 'layers';
+        }
+
+        function formatSkillCategoryTitle(cat) {
+            const lang = getActiveLang();
+            if (lang !== 'id') return cat;
+            const c = String(cat || '').toLowerCase();
+            if (c === 'web & software development') return 'Pengembangan Web & Software';
+            if (c === 'programming language & tools') return 'Pemrograman & Tools';
+            if (c === 'leadership & work standards' || c === 'leadership & soft skills') return 'Kepemimpinan & Standar Kerja';
+            return cat;
+        }
+
+        function formatLanguageItem(raw) {
+            const lang = getActiveLang();
+            const s = String(raw || '').trim();
+            if (lang === 'id') {
+                if (/indonesian\s*\(native\)/i.test(s)) return 'Bahasa Indonesia — Native';
+                if (/english\s*\(intermediate\)/i.test(s)) return 'Bahasa Inggris — Menengah (Intermediate)';
+            } else {
+                if (/indonesian\s*\(native\)/i.test(s)) return 'Indonesian — Native';
+                if (/english\s*\(intermediate\)/i.test(s)) return 'English — Intermediate';
+            }
+            return s;
         }
 
         function renderSkills() {
             const skillMap = dataCache.skills || {};
-            const categories = Object.keys(skillMap);
+            const allKeys = Object.keys(skillMap);
+            const langKeys = allKeys.filter(k => /^languages?$|^bahasa$/i.test(k.trim()));
+            const techKeys = allKeys.filter(k => !/^languages?$|^bahasa$/i.test(k.trim()));
+
             const datalist = document.getElementById('skill-category-list');
             if (datalist) {
-                const defaultCats = ['Embedded Systems & IoT', 'Programming Language & Tools', 'Leadership & Soft Skills', 'Languages'];
-                const allCats = [...new Set([...categories, ...defaultCats])];
+                const defaultCats = ['Embedded Systems & IoT', 'Web & Software Development', 'Leadership & Work Standards', 'Languages'];
+                const allCats = [...new Set([...allKeys, ...defaultCats])];
                 datalist.innerHTML = allCats.map(c => `<option value="${esc(c)}"></option>`).join('');
             }
-            document.getElementById('skills-container').innerHTML = categories.map(cat => `
-                <div class="skill-group">
-                    <div class="skill-group-header">
-                        <h3 class="skill-group-title"><i class="fa-solid ${getSkillCategoryIcon(cat)}"></i> ${esc(cat)}</h3>
-                        <button class="btn-del-skill-cat" data-cat="${esc(cat)}" onclick="deleteSkillCategory(this.dataset.cat)" title="Hapus Kategori"><i class="fa-solid fa-trash"></i></button>
+
+            const container = document.getElementById('skills-container');
+            if (container) {
+                container.innerHTML = techKeys.map(cat => `
+                    <div class="skill-group">
+                        <div class="skill-group-header">
+                            <h3 class="skill-group-title">${svgIcon(getSkillCategoryIcon(cat))} <span>${esc(formatSkillCategoryTitle(cat))}</span></h3>
+                            <button type="button" class="btn-del-skill-cat" data-cat="${esc(cat)}" onclick="deleteSkillCategory(this.dataset.cat)" title="Hapus Kategori" aria-label="Delete skill category">${svgIcon('trash')}</button>
+                        </div>
+                        <div class="skill-tags">
+                            ${(skillMap[cat] || []).map(s => `
+                                <span class="skill-tag">${esc(s)}
+                                    <span class="btn-del-tag" data-cat="${esc(cat)}" data-skill="${esc(s)}" onclick="deleteSkill(this.dataset.cat, this.dataset.skill)">&times;</span>
+                                </span>
+                            `).join('')}
+                        </div>
                     </div>
-                    <div class="skill-tags">
-                        ${(skillMap[cat] || []).map(s => `
-                            <span class="skill-tag">${esc(s)}
-                                <span class="btn-del-tag" data-cat="${esc(cat)}" data-skill="${esc(s)}" onclick="deleteSkill(this.dataset.cat, this.dataset.skill)">&times;</span>
-                            </span>
-                        `).join('')}
-                    </div>
-                </div>
-            `).join('');
+                `).join('');
+            }
+
+            const langBarHost = document.getElementById('skills-languages');
+            if (langBarHost) {
+                const langItems = langKeys.flatMap(k => (skillMap[k] || []).map(s => ({ cat: k, raw: s })));
+                if (langItems.length) {
+                    const langHeading = getActiveLang() === 'id' ? 'Bahasa' : 'Languages';
+                    langBarHost.innerHTML = `
+                        <div class="skills-lang-bar">
+                            <span class="skills-lang-label">${svgIcon('globe')} <span>${esc(langHeading)}</span></span>
+                            <div class="skills-lang-items">
+                                ${langItems.map(item => `
+                                    <span class="skills-lang-pill">
+                                        <span>${esc(formatLanguageItem(item.raw))}</span>
+                                        <span class="btn-del-tag" data-cat="${esc(item.cat)}" data-skill="${esc(item.raw)}" onclick="deleteSkill(this.dataset.cat, this.dataset.skill)" style="display:${adminMode ? 'inline' : 'none'};color:var(--danger);cursor:pointer;font-weight:700;">&times;</span>
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>`;
+                } else {
+                    langBarHost.innerHTML = '';
+                }
+            }
         }
 
         function formatEduDesc(desc) {
             if (!desc) return '';
+            const lang = getActiveLang();
             const lines = String(desc).split('\n').map(l => l.replace(/^[•●▪▸\-*]\s*/, '').trim()).filter(Boolean);
             return lines.map(l => {
-                const courseMatch = l.match(/^(Relevant\s+Courseworks?|Courseworks?|Fokus(?:\s+Studi)?|Mata\s+Kuliah)\s*:\s*(.+)$/i);
+                const courseMatch = l.match(/^(Relevant\s+Courseworks?|Courseworks?|Fokus(?:\s+Studi)?|Mata\s+Kuliah(?:\s+Relevan)?)\s*:\s*(.+)$/i);
                 if (courseMatch) {
-                    const label = courseMatch[1].trim();
+                    const label = lang === 'id' ? 'Mata Kuliah Relevan' : 'Relevant Courseworks';
                     const items = courseMatch[2].split(',').map(s => s.trim()).filter(Boolean);
                     return `
-                        <div class="edu-section-block">
-                            <div class="edu-section-label"><i class="fa-solid fa-book-open"></i> ${esc(label)}</div>
+                        <div>
+                            <div class="edu-section-label">${esc(label)}</div>
                             <div class="edu-tags">${items.map(it => `<span class="edu-tag">${esc(it)}</span>`).join('')}</div>
                         </div>
                     `;
                 }
                 const awardMatch = l.match(/^(Awards?|Penghargaan|Honors?)\s*:\s*(.+)$/i);
                 if (awardMatch) {
-                    const label = awardMatch[1].trim();
+                    const label = lang === 'id' ? 'Penghargaan' : 'Honors & Scholarship';
                     const detail = awardMatch[2].trim();
                     return `
-                        <div class="edu-award-box">
-                            <div class="edu-award-icon"><i class="fa-solid fa-trophy"></i></div>
-                            <div>
-                                <div class="edu-award-label">${esc(label)}</div>
-                                <div class="edu-award-text">${esc(detail)}</div>
-                            </div>
+                        <div class="edu-award-quote">
+                            <div class="edu-award-label">${esc(label)}</div>
+                            <div class="edu-award-text">${esc(detail)}</div>
                         </div>
                     `;
                 }
-                const escaped = esc(l).replace(/^([A-Za-z\s&]+:)/, '<strong style="color:var(--text-primary);">$1</strong>');
-                return `<div class="edu-plain-line">• ${escaped}</div>`;
+                return `<div class="edu-plain-line">${esc(l)}</div>`;
             }).join('');
         }
 
         function renderEducation() {
             const list = asList(dataCache.education);
-            document.getElementById('education-container').innerHTML = list.map(item => {
+            const container = document.getElementById('education-container');
+            if (!container) return;
+            container.innerHTML = list.map(item => {
                 const descText = tVal(item.desc);
+                const degreeText = normalizeCredibleText(tVal(item.degree));
                 return `
-                <div class="edu-card">
+                <article class="edu-card">
                     <div class="card-actions">
-                        <button class="btn-icon-item btn-edit-item" onclick="openEditModal('edu', ${Number(item.id)})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn-icon-item btn-del-item" onclick="deleteItem('education', ${Number(item.id)})" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('edu', ${Number(item.id)})" title="Edit" aria-label="Edit education">${svgIcon('pencil')}</button>
+                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('education', ${Number(item.id)})" title="Hapus" aria-label="Delete education">${svgIcon('trash')}</button>
                     </div>
                     <div class="edu-header-top">
                         <h3 class="edu-title">${esc(tVal(item.inst))}</h3>
-                        <span class="edu-period-pill"><i class="fa-regular fa-calendar"></i> ${esc(tVal(item.period))}</span>
+                        <span class="edu-period">${esc(tVal(item.period))}</span>
                     </div>
-                    <div class="edu-inst">${esc(tVal(item.degree))}</div>
-                    <div class="edu-score"><i class="fa-solid fa-award"></i> ${esc(tVal(item.grade))}</div>
+                    <div class="edu-degree">${esc(degreeText)}</div>
+                    <div class="edu-grade">${esc(tVal(item.grade))}</div>
                     ${descText ? `<div class="edu-details">${formatEduDesc(descText)}</div>` : ''}
-                </div>
-            `;
+                </article>`;
             }).join('');
         }
 
         function renderCertifications() {
             const list = asList(dataCache.certifications);
-            document.getElementById('cert-container').innerHTML = list.map(item => {
+            const container = document.getElementById('cert-container');
+            if (!container) return;
+            if (!list.length) {
+                const emptyMsg = getActiveLang() === 'id' ? 'Belum ada sertifikasi.' : 'No certifications yet.';
+                container.innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                return;
+            }
+            container.innerHTML = `<div class="cert-list">${list.map(item => {
                 const rawIssuer = tVal(item.issuer);
                 const parts = rawIssuer.split('|').map(p => p.trim()).filter(Boolean);
                 let issuerName = rawIssuer;
@@ -382,26 +488,25 @@
                     issuerYear = parts.pop();
                     issuerName = parts.join(' · ');
                 }
+                const title = normalizeCredibleText(tVal(item.title));
                 return `
-                <div class="cert-card">
+                <div class="cert-item">
                     <div class="card-actions">
-                        <button class="btn-icon-item btn-edit-item" onclick="openEditModal('cert', ${Number(item.id)})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                        <button class="btn-icon-item btn-del-item" onclick="deleteItem('certifications', ${Number(item.id)})" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('cert', ${Number(item.id)})" title="Edit" aria-label="Edit certification">${svgIcon('pencil')}</button>
+                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('certifications', ${Number(item.id)})" title="Hapus" aria-label="Delete certification">${svgIcon('trash')}</button>
                     </div>
                     <div class="cert-row">
                         <div class="cert-main">
-                            <h3 class="cert-title">${esc(tVal(item.title))}</h3>
+                            <h3 class="cert-title">${esc(title)}</h3>
                             <div class="cert-issuer">${esc(issuerName)}</div>
                         </div>
                         ${issuerYear ? `<span class="cert-year">${esc(issuerYear)}</span>` : ''}
                     </div>
-                </div>
-            `;
-            }).join('');
+                </div>`;
+            }).join('')}</div>`;
         }
 
         function richText(text) {
-            // Supports simple **bold** formatting while escaping all other HTML.
             return esc(text || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
         }
 
@@ -423,77 +528,151 @@
             }
         }
 
+        function renderProfileStats() {
+            const host = document.getElementById('profileQuickStats');
+            if (!host) return;
+            const p = dataCache.profile || {};
+            const defaults = defaultData.profile;
+            const lang = getActiveLang();
+            const rawStats = Array.isArray(p.stats) && p.stats.length ? p.stats : defaults.stats;
+            const workCount = asList(dataCache.experiences).filter(item => inferExpCategory(item) === 'Work Experience').length;
+
+            const normalized = rawStats.slice(0, 4).map((st, idx) => {
+                let val = normalizeCredibleText(st.value || '');
+                let lbl = normalizeCredibleText(st[lang] || st.en || st.id || '');
+
+                // Dynamically compute experience count so Hero never contradicts the Experience list
+                const isRoleStat = /\broles?\b|\bpengalaman\b|\bintern\b|\bbmkg\b/i.test(`${val} ${lbl}`);
+                if (isRoleStat && workCount > 0) {
+                    val = lang === 'id' ? `${workCount} Pengalaman` : `${workCount} Roles`;
+                    if (workCount >= 3 && !/lebih|r&d/i.test(lbl)) {
+                        lbl = lang === 'id' ? 'R&D IoT, Fullstack & BMKG' : 'IoT R&D, Fullstack & BMKG';
+                    }
+                }
+                // Normalize GPA label spacing
+                if (idx === 0 && /S\.Tr\.T\./i.test(lbl)) {
+                    lbl = lang === 'id' ? 'S.Tr.T. Teknik Komputer, PENS' : 'S.Tr.T. Computer Engineering, PENS';
+                }
+                return { val, lbl };
+            });
+
+            host.innerHTML = normalized.map(st => `
+                <div class="stat-item">
+                    <div class="val">${esc(st.val)}</div>
+                    <div class="lbl">${esc(st.lbl)}</div>
+                </div>
+            `).join('');
+        }
+
+        function applyCvButtonTarget(btn, validCv, fileName) {
+            if (!btn) return;
+            if (!validCv) {
+                btn.style.display = 'none';
+                return;
+            }
+            if (validCv.startsWith('data:application/pdf') && activeCvBlobUrl) {
+                btn.href = activeCvBlobUrl;
+                btn.setAttribute('download', fileName || 'CV_Fathurrahman_Firdaus_Eng_2026.pdf');
+                btn.style.display = 'inline-flex';
+            } else if (/^https?:\/\//i.test(validCv)) {
+                btn.href = validCv;
+                btn.removeAttribute('download');
+                btn.style.display = 'inline-flex';
+            } else {
+                btn.href = validCv;
+                btn.setAttribute('download', fileName || validCv.split('/').pop() || 'CV_Fathurrahman_Firdaus_Eng_2026.pdf');
+                btn.style.display = 'inline-flex';
+            }
+        }
+
         function renderProfile() {
             const p = dataCache.profile || {};
             const defaults = defaultData.profile;
             const lang = getActiveLang();
             const badge = p.badge || defaults.badge;
-            const greeting = p.greeting || defaults.greeting;
             const subtitle = p.subtitle || defaults.subtitle;
             const cardRole = p.cardRole || defaults.cardRole;
-            const stats = Array.isArray(p.stats) && p.stats.length ? p.stats : defaults.stats;
+
             const avatarBox = document.getElementById('avatarBox');
             const validAvatar = safeUrl(p.avatarUrl, true);
-            avatarBox.innerHTML = validAvatar
-                ? `<img src="${esc(validAvatar)}" alt="Foto Profil" style="width:100%;height:100%;object-fit:cover;">`
-                : `<i class="fa-solid fa-user-astronaut"></i>`;
+            if (avatarBox) {
+                avatarBox.innerHTML = validAvatar
+                    ? `<img src="${esc(validAvatar)}" alt="Fathurrahman Firdaus">`
+                    : svgIcon('user');
+            }
 
-            document.getElementById('heroBadgeText').textContent = badge[lang] || badge.en || badge.id || defaults.badge[lang];
-            document.getElementById('heroGreetingText').textContent = greeting[lang] || greeting.en || greeting.id || defaults.greeting[lang];
-            document.getElementById('heroNameText').textContent = p.name || defaults.name;
-            document.getElementById('heroSubtitleText').innerHTML = richText(subtitle[lang] || subtitle.en || subtitle.id || defaults.subtitle[lang]);
-            document.getElementById('profileCardName').textContent = p.cardName || p.name || defaults.cardName;
-            document.getElementById('profileCardRole').textContent = cardRole[lang] || cardRole.en || cardRole.id || defaults.cardRole[lang];
+            const kickerEl = document.getElementById('heroKickerText');
+            if (kickerEl) {
+                const rawBadge = badge[lang] || badge.en || badge.id || '';
+                const isLegacyStatusPill = /open\s+for\s+job/i.test(rawBadge);
+                kickerEl.textContent = isLegacyStatusPill ? defaults.badge[lang] : rawBadge;
+            }
+
+            const heroNameEl = document.getElementById('heroNameText');
+            if (heroNameEl) {
+                const fullName = (p.cardName && p.cardName.length > (p.name || '').length)
+                    ? p.cardName
+                    : (p.name || defaults.name);
+                heroNameEl.textContent = fullName;
+            }
+
+            const subtitleEl = document.getElementById('heroSubtitleText');
+            if (subtitleEl) {
+                const rawSub = normalizeCredibleText(subtitle[lang] || subtitle.en || subtitle.id || defaults.subtitle[lang]);
+                subtitleEl.innerHTML = richText(rawSub);
+            }
+
+            const cardNameEl = document.getElementById('profileCardName');
+            if (cardNameEl) cardNameEl.textContent = p.cardName || p.name || defaults.cardName;
+
+            const cardRoleEl = document.getElementById('profileCardRole');
+            if (cardRoleEl) {
+                cardRoleEl.textContent = normalizeCredibleText(cardRole[lang] || cardRole.en || cardRole.id || defaults.cardRole[lang]);
+            }
 
             const locEl = document.getElementById('profileCardLocation');
             if (locEl) {
                 const locText = tVal(p.location) || tVal(defaults.location);
                 if (locText) {
-                    locEl.innerHTML = `<i class="fa-solid fa-location-dot"></i> <span>${esc(locText)}</span>`;
+                    locEl.innerHTML = `${svgIcon('map-pin')} <span>${esc(locText)}</span>`;
                     locEl.style.display = 'inline-flex';
                 } else {
                     locEl.style.display = 'none';
                 }
             }
 
-            document.getElementById('profileQuickStats').innerHTML = stats.slice(0, 4).map(st => `
-                <div class="stat-item"><div class="val">${esc(st.value)}</div><div class="lbl">${esc(st[lang] || st.en || st.id || '')}</div></div>
-            `).join('');
+            renderProfileStats();
 
+            const validGithub = safeUrl(p.githubUrl || defaults.githubUrl);
             const githubLink = document.getElementById('githubSocialLink');
-            const validGithub = safeUrl(p.githubUrl);
-            if (validGithub) { githubLink.href = validGithub; githubLink.style.display = 'flex'; }
-            else { githubLink.style.display = 'none'; }
+            if (githubLink) {
+                if (validGithub) { githubLink.href = validGithub; githubLink.style.display = 'inline-flex'; }
+                else { githubLink.style.display = 'none'; }
+            }
+            const contactGithubRow = document.getElementById('contactGithubRow');
+            const contactGithubLink = document.getElementById('contactGithubLink');
+            const contactGithubLabel = document.getElementById('contactGithubLabel');
+            if (contactGithubRow && contactGithubLink) {
+                if (validGithub) {
+                    contactGithubLink.href = validGithub;
+                    if (contactGithubLabel) contactGithubLabel.textContent = validGithub.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+                    contactGithubRow.style.display = 'flex';
+                } else {
+                    contactGithubRow.style.display = 'none';
+                }
+            }
 
-            const cvBtn = document.getElementById('cvDownloadBtn');
             const rawCv = p.cvUrl !== undefined ? p.cvUrl : defaults.cvUrl;
             const validCv = safeUrl(rawCv, false, true);
             if (activeCvBlobUrl) {
                 URL.revokeObjectURL(activeCvBlobUrl);
                 activeCvBlobUrl = null;
             }
-            if (validCv) {
-                if (validCv.startsWith('data:application/pdf')) {
-                    activeCvBlobUrl = dataUrlToPdfBlobUrl(validCv);
-                    if (activeCvBlobUrl) {
-                        cvBtn.href = activeCvBlobUrl;
-                        cvBtn.setAttribute('download', p.cvFileName || 'CV_Fathurrahman_Firdaus_Eng_2026.pdf');
-                        cvBtn.style.display = 'inline-flex';
-                    } else {
-                        cvBtn.style.display = 'none';
-                    }
-                } else if (/^https?:\/\//i.test(validCv)) {
-                    cvBtn.href = validCv;
-                    cvBtn.removeAttribute('download');
-                    cvBtn.style.display = 'inline-flex';
-                } else {
-                    cvBtn.href = validCv;
-                    cvBtn.setAttribute('download', p.cvFileName || validCv.split('/').pop() || 'CV_Fathurrahman_Firdaus_Eng_2026.pdf');
-                    cvBtn.style.display = 'inline-flex';
-                }
-            } else {
-                cvBtn.style.display = 'none';
+            if (validCv && validCv.startsWith('data:application/pdf')) {
+                activeCvBlobUrl = dataUrlToPdfBlobUrl(validCv);
             }
+            applyCvButtonTarget(document.getElementById('cvDownloadBtn'), validCv, p.cvFileName);
+            applyCvButtonTarget(document.getElementById('mobileCvDownloadBtn'), validCv, p.cvFileName);
         }
 
         function openProfileModal() {
@@ -546,9 +725,9 @@
             document.getElementById('pf-card-role-en').value = cardRole.en || '';
             for (let i = 0; i < 4; i++) {
                 const st = stats[i] || d.stats[i];
-                document.getElementById(`pf-stat${i+1}-value`).value = st.value || '';
-                document.getElementById(`pf-stat${i+1}-id`).value = st.id || '';
-                document.getElementById(`pf-stat${i+1}-en`).value = st.en || '';
+                document.getElementById(`pf-stat${i + 1}-value`).value = st.value || '';
+                document.getElementById(`pf-stat${i + 1}-id`).value = st.id || '';
+                document.getElementById(`pf-stat${i + 1}-en`).value = st.en || '';
             }
             openModal('modal-profile');
         }
@@ -631,12 +810,12 @@
                     id: document.getElementById('pf-greeting-id').value.trim(),
                     en: document.getElementById('pf-greeting-en').value.trim()
                 },
-                name: document.getElementById('pf-name').value.trim(),
+                name: document.getElementById('pf-name').value.trim() || defaultData.profile.name,
                 subtitle: {
                     id: document.getElementById('pf-subtitle-id').value.trim(),
                     en: document.getElementById('pf-subtitle-en').value.trim()
                 },
-                cardName: document.getElementById('pf-card-name').value.trim(),
+                cardName: document.getElementById('pf-card-name').value.trim() || defaultData.profile.cardName,
                 cardRole: {
                     id: document.getElementById('pf-card-role-id').value.trim(),
                     en: document.getElementById('pf-card-role-en').value.trim()
@@ -646,8 +825,5 @@
             persistSection('profile');
             renderProfile();
             closeModal('modal-profile');
-            e.target.reset();
-            showToast('Profil & beranda disimpan.');
+            showToast('Perubahan beranda disimpan.');
         }
-
-        // ---------------------------------------------------------------

@@ -1,78 +1,151 @@
-        // Mobile side navigation
+        // Mobile side navigation & smooth scroll
         // ---------------------------------------------------------------
         function scrollToTopSection(id) {
             const target = document.getElementById(id);
             if (!target) return;
-            const nav = document.querySelector('nav');
-            const offset = nav ? nav.offsetHeight + 10 : 0;
+            const nav = document.querySelector('.site-nav');
+            const offset = nav ? nav.offsetHeight + 12 : 0;
             const y = target.getBoundingClientRect().top + window.scrollY - offset;
             window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-            history.replaceState(null, '', id === 'hero' ? window.location.pathname : '#' + id);
+            if (window.location.pathname !== '/admin' && window.location.pathname !== '/admin/') {
+                history.replaceState(null, '', id === 'hero' ? window.location.pathname : '#' + id);
+            }
         }
 
         function toggleMobileNav() {
             const drawer = document.getElementById('mobileSideNav');
             const overlay = document.getElementById('mobileNavOverlay');
             const btn = document.getElementById('mobileMenuBtn');
+            if (!drawer || !overlay || !btn) return;
             const active = drawer.classList.toggle('active');
             overlay.classList.toggle('active', active);
             btn.setAttribute('aria-expanded', String(active));
-            btn.innerHTML = active ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+            btn.innerHTML = svgIcon(active ? 'x' : 'menu');
             document.body.style.overflow = active ? 'hidden' : '';
         }
+
         function closeMobileNav() {
             const drawer = document.getElementById('mobileSideNav');
             const overlay = document.getElementById('mobileNavOverlay');
             const btn = document.getElementById('mobileMenuBtn');
             if (!drawer) return;
             drawer.classList.remove('active');
-            overlay.classList.remove('active');
+            if (overlay) overlay.classList.remove('active');
             if (btn) {
                 btn.setAttribute('aria-expanded', 'false');
-                btn.innerHTML = '<i class="fa-solid fa-bars"></i>';
+                btn.innerHTML = svgIcon('menu');
             }
             document.body.style.overflow = '';
         }
 
         // ---------------------------------------------------------------
-        // Language toggle, view counter, QR code and contact form
+        // Bilingual i18n dictionary (100% consistent ID & EN)
         // ---------------------------------------------------------------
         const I18N = {
             id: {
-                "nav.about":"Tentang","nav.projects":"Proyek","nav.docs":"Dokumentasi","nav.experience":"Pengalaman","nav.skills":"Keahlian","nav.education":"Pendidikan","nav.growth":"Growth","nav.contact":"Kontak",
-                "hero.badge":"Open for Job Opportunities & Collaborations","hero.hi":"Hi, Saya","hero.explore":"Eksplor Portofolio","hero.contact":"Hubungi Saya",
-                "projects.tag":"Featured Works","projects.title":"Proyek Unggulan",
-                "docs.tag":"Visual Gallery & Logs","docs.title":"Dokumentasi & Aktivitas",
-                "experience.tag":"Career & Leadership","experience.title":"Pengalaman Profesional & Organisasi",
-                "skills.tag":"Competencies","skills.title":"Keahlian & Kemampuan",
-                "education.tag":"Academic","education.title":"Pendidikan",
-                "cert.tag":"Credentials","cert.title":"Sertifikasi & Pelatihan",
-                "growth.tag":"Growth","growth.title":"Currently Learning / Next Goal","growth.learningTitle":"Currently Learning","growth.goalTitle":"Next Goal",
-                "growth.learning":"Memperdalam Python untuk data processing, geospatial data, dan workflow engineering yang dapat mendukung pengembangan sistem IoT dan intelligent systems.",
-                "growth.goal":"Mengembangkan kemampuan menjadi Electronics / Embedded Engineer yang kuat di hardware debugging, firmware, automation, dan system integration.",
-                "contact.tag":"Get in Touch","contact.title":"Mari Terhubung","contact.cardTitle":"Open for Opportunities","contact.cardDesc":"Recruiter atau collaborator dapat menghubungi saya langsung melalui form di samping.",
-                "contact.location":"Surabaya, Jawa Timur, Indonesia",
-                "contact.name":"Nama","contact.email":"Email","contact.subject":"Subject","contact.message":"Pesan","contact.send":"Kirim Pesan","contact.hint":"Pesan Anda diteruskan langsung ke email saya dan biasanya dibalas dalam 1×24 jam.",
-                "counter.label":"Portfolio Views","qr.title":"QR Code Portfolio"
+                "a11y.skip": "Langsung ke konten utama",
+                "nav.projects": "Proyek",
+                "nav.experience": "Pengalaman",
+                "nav.skills": "Keahlian",
+                "nav.education": "Pendidikan",
+                "nav.contact": "Kontak",
+                "nav.cv": "Download CV",
+                "hero.focus": "Embedded Systems, IoT & Pengembangan Web",
+                "hero.explore": "Lihat Proyek",
+                "hero.contact": "Hubungi Saya",
+                "projects.tag": "01 / Proyek Pilihan",
+                "projects.title": "Proyek Pilihan",
+                "docs.tag": "Dokumentasi",
+                "docs.title": "Dokumentasi & Aktivitas",
+                "experience.tag": "02 / Pengalaman",
+                "experience.title": "Pengalaman Profesional & Organisasi",
+                "skills.tag": "03 / Keahlian",
+                "skills.title": "Keahlian & Kemampuan",
+                "growth.tag": "04 / Fokus Saat Ini",
+                "growth.title": "Sedang Dipelajari & Target Berikutnya",
+                "growth.learningKicker": "01 · Pendalaman Teknis",
+                "growth.goalKicker": "02 · Arah Karier",
+                "growth.learningTitle": "Sedang Dipelajari",
+                "growth.goalTitle": "Target Berikutnya",
+                "growth.learning": "Memperdalam Python untuk pengolahan data, alur kerja geospasial, serta praktik rekayasa perangkat lunak yang mendukung sistem IoT dan embedded.",
+                "growth.goal": "Berkembang sebagai Embedded, IoT, atau Fullstack Systems Engineer dengan kemampuan lebih matang di hardware debugging, keandalan firmware, dan integrasi sistem.",
+                "education.tag": "05 / Pendidikan",
+                "education.title": "Pendidikan",
+                "cert.tag": "Sertifikasi",
+                "cert.title": "Sertifikasi & Pelatihan",
+                "contact.tag": "06 / Kontak",
+                "contact.title": "Mari Terhubung",
+                "contact.cardTitle": "Saluran Langsung",
+                "contact.cardDesc": "Rekruter, tim engineering, atau kolaborator dapat menghubungi saya melalui email, LinkedIn, maupun form pesan.",
+                "contact.copy": "Salin",
+                "contact.copied": "Tersalin",
+                "contact.location": "Surabaya, Jawa Timur, Indonesia",
+                "contact.whatsapp": "Chat via WhatsApp",
+                "contact.name": "Nama",
+                "contact.email": "Email",
+                "contact.subject": "Subjek",
+                "contact.message": "Pesan",
+                "contact.send": "Kirim Pesan",
+                "contact.hint": "Pesan Anda diteruskan langsung ke email saya dan umumnya dibalas dalam 1×24 jam.",
+                "counter.label": "Kunjungan",
+                "qr.button": "QR Portofolio",
+                "qr.title": "QR Code Portofolio",
+                "qr.download": "Unduh QR",
+                "footer.top": "Kembali ke atas"
             },
             en: {
-                "nav.about":"About","nav.projects":"Projects","nav.docs":"Documentation","nav.experience":"Experience","nav.skills":"Skills","nav.education":"Education","nav.growth":"Growth","nav.contact":"Contact",
-                "hero.badge":"Open for Job Opportunities & Collaborations","hero.hi":"Hi, I'm","hero.explore":"Explore Portfolio","hero.contact":"Contact Me",
-                "projects.tag":"Featured Works","projects.title":"Featured Projects",
-                "docs.tag":"Visual Gallery & Logs","docs.title":"Documentation & Activities",
-                "experience.tag":"Career & Leadership","experience.title":"Professional & Organizational Experience",
-                "skills.tag":"Competencies","skills.title":"Skills & Competencies",
-                "education.tag":"Academic","education.title":"Education",
-                "cert.tag":"Credentials","cert.title":"Certifications & Training",
-                "growth.tag":"Growth","growth.title":"Currently Learning / Next Goal","growth.learningTitle":"Currently Learning","growth.goalTitle":"Next Goal",
-                "growth.learning":"Deepening Python for data processing, geospatial data, and engineering workflows that support IoT and intelligent systems.",
-                "growth.goal":"Growing toward an Electronics / Embedded Engineer role with stronger skills in hardware debugging, firmware, automation, and system integration.",
-                "contact.tag":"Get in Touch","contact.title":"Let's Connect","contact.cardTitle":"Open for Opportunities","contact.cardDesc":"Recruiters and collaborators can contact me directly through the form.",
-                "contact.location":"Surabaya, East Java, Indonesia",
-                "contact.name":"Name","contact.email":"Email","contact.subject":"Subject","contact.message":"Message","contact.send":"Send Message","contact.hint":"Messages are delivered directly to my inbox. Typical response time is within 24 hours.",
-                "counter.label":"Portfolio Views","qr.title":"Portfolio QR Code"
+                "a11y.skip": "Skip to content",
+                "nav.projects": "Projects",
+                "nav.experience": "Experience",
+                "nav.skills": "Skills",
+                "nav.education": "Education",
+                "nav.contact": "Contact",
+                "nav.cv": "Download CV",
+                "hero.focus": "Embedded Systems, IoT & Web Development",
+                "hero.explore": "View Projects",
+                "hero.contact": "Contact Me",
+                "projects.tag": "01 / Selected Projects",
+                "projects.title": "Selected Projects",
+                "docs.tag": "Documentation",
+                "docs.title": "Documentation & Activities",
+                "experience.tag": "02 / Experience",
+                "experience.title": "Professional & Organizational Experience",
+                "skills.tag": "03 / Skills",
+                "skills.title": "Skills & Competencies",
+                "growth.tag": "04 / Current Focus",
+                "growth.title": "Currently Learning & Next Goal",
+                "growth.learningKicker": "01 · Active Study",
+                "growth.goalKicker": "02 · Career Direction",
+                "growth.learningTitle": "Currently Learning",
+                "growth.goalTitle": "Next Goal",
+                "growth.learning": "Deepening Python for data processing, geospatial workflows, and reliable software engineering practices supporting IoT and embedded systems.",
+                "growth.goal": "Growing into an Embedded, IoT, or Fullstack Systems Engineer with stronger capabilities in hardware debugging, firmware reliability, and end-to-end system integration.",
+                "education.tag": "05 / Education",
+                "education.title": "Education",
+                "cert.tag": "Certifications",
+                "cert.title": "Certifications & Training",
+                "contact.tag": "06 / Contact",
+                "contact.title": "Get in Touch",
+                "contact.cardTitle": "Direct Channels",
+                "contact.cardDesc": "Recruiters, engineering teams, and collaborators can reach out via email, LinkedIn, or the message form.",
+                "contact.copy": "Copy",
+                "contact.copied": "Copied",
+                "contact.location": "Surabaya, East Java, Indonesia",
+                "contact.whatsapp": "Chat via WhatsApp",
+                "contact.name": "Name",
+                "contact.email": "Email",
+                "contact.subject": "Subject",
+                "contact.message": "Message",
+                "contact.send": "Send Message",
+                "contact.hint": "Messages are delivered directly to my inbox. Typical response time is within 24 hours.",
+                "counter.label": "Portfolio Views",
+                "qr.button": "Portfolio QR",
+                "qr.title": "Portfolio QR Code",
+                "qr.download": "Download QR",
+                "footer.top": "Back to top"
             }
         };
+
         // ---------------------------------------------------------------
         // Light / Dark theme
         // ---------------------------------------------------------------
@@ -80,7 +153,14 @@
         function applyTheme() {
             document.documentElement.dataset.theme = currentTheme;
             const btn = document.getElementById('themeToggle');
-            if (btn) btn.title = currentTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+            if (btn) {
+                btn.title = currentTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+                btn.setAttribute('aria-label', btn.title);
+            }
+            const themeMeta = document.querySelector('meta[name="theme-color"]');
+            if (themeMeta) {
+                themeMeta.setAttribute('content', currentTheme === 'light' ? '#F8F9FA' : '#0B0D10');
+            }
         }
         function toggleTheme() {
             currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
@@ -96,12 +176,14 @@
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.dataset.i18n;
                 if (dict[key]) {
-                    if (el.tagName === 'P' && key === 'hero.subtitle') return;
                     el.textContent = dict[key];
                 }
             });
             const langBtn = document.getElementById('langToggle');
-            if (langBtn) langBtn.textContent = currentLang === 'id' ? 'EN' : 'ID';
+            if (langBtn) {
+                langBtn.textContent = currentLang === 'id' ? 'EN' : 'ID';
+                langBtn.setAttribute('aria-label', currentLang === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia');
+            }
             document.documentElement.lang = currentLang;
             if (typeof renderAll === 'function' && typeof dataCache !== 'undefined' && dataCache) {
                 renderAll();
@@ -113,26 +195,60 @@
             applyLanguage();
         }
 
+        // Silent view counter (recorded in Firebase RTDB, shown ONLY inside Admin Bar)
         async function incrementViewCounter() {
+            const counterEl = document.getElementById('viewCounter');
             try {
                 if (FIREBASE_ENABLED) {
                     const ref = db.ref('portfolioStats/views');
                     const result = await ref.transaction(v => (Number(v) || 0) + 1);
-                    document.getElementById('viewCounter').textContent = (result.snapshot.val() || 0).toLocaleString();
+                    if (counterEl) counterEl.textContent = (result.snapshot.val() || 0).toLocaleString();
                 } else {
-                    const key='portfolio_local_views';
-                    const n=(Number(localStorage.getItem(key))||0)+1;
-                    localStorage.setItem(key,n);
-                    document.getElementById('viewCounter').textContent=n.toLocaleString();
+                    const key = 'portfolio_local_views';
+                    const n = (Number(localStorage.getItem(key)) || 0) + 1;
+                    localStorage.setItem(key, n);
+                    if (counterEl) counterEl.textContent = n.toLocaleString();
                 }
-            } catch(e) {
-                document.getElementById('viewCounter').textContent='—';
-                console.warn('View counter unavailable',e);
+            } catch (e) {
+                if (counterEl) counterEl.textContent = '—';
+                console.warn('View counter unavailable', e);
+            }
+        }
+
+        async function copyEmailAddress() {
+            const email = 'fathurfirdaus32@gmail.com';
+            const btn = document.getElementById('copyEmailBtn');
+            const dict = I18N[currentLang] || I18N.en;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(email);
+                } else {
+                    const tmp = document.createElement('textarea');
+                    tmp.value = email;
+                    tmp.setAttribute('readonly', '');
+                    tmp.style.position = 'fixed';
+                    tmp.style.opacity = '0';
+                    document.body.appendChild(tmp);
+                    tmp.select();
+                    document.execCommand('copy');
+                    tmp.remove();
+                }
+                if (btn) {
+                    const span = btn.querySelector('span');
+                    if (span) span.textContent = dict['contact.copied'] || 'Copied';
+                    setTimeout(() => {
+                        if (span) span.textContent = (I18N[currentLang] || I18N.en)['contact.copy'] || 'Copy';
+                    }, 1800);
+                }
+                showToast(currentLang === 'id' ? 'Alamat email disalin.' : 'Email address copied.');
+            } catch (_) {
+                showToast(currentLang === 'id' ? 'Gagal menyalin email.' : 'Could not copy email.', true);
             }
         }
 
         function getPortfolioUrl() {
             const url = new URL(window.location.href);
+            url.pathname = '/';
             url.hash = '';
             url.search = '';
             return url.href;
@@ -142,13 +258,19 @@
             const url = getPortfolioUrl();
             const qr = document.getElementById('portfolioQR');
             qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(url);
-            qr.alt = 'QR Code menuju ' + url;
+            qr.alt = 'QR Code — ' + url;
             document.getElementById('qrUrl').textContent = url;
             openModal('modal-qr');
         }
+
         function downloadQR() {
-            const img=document.getElementById('portfolioQR');
-            const a=document.createElement('a'); a.href=img.src; a.download='fathurrahman-portfolio-qr.png'; a.rel='noopener noreferrer'; a.target='_blank'; a.click();
+            const img = document.getElementById('portfolioQR');
+            const a = document.createElement('a');
+            a.href = img.src;
+            a.download = 'fathurrahman-portfolio-qr.png';
+            a.rel = 'noopener noreferrer';
+            a.target = '_blank';
+            a.click();
         }
 
         const CONTACT_COOLDOWN_MS = 60000;
@@ -192,11 +314,12 @@
             }
 
             if (!window.emailjs || EMAILJS_CONFIG.publicKey === "YOUR_EMAILJS_PUBLIC_KEY") {
-                showToast('Layanan pesan belum tersedia.', true);
+                showToast(currentLang === 'id' ? 'Layanan pesan belum tersedia.' : 'Message service is currently unavailable.', true);
                 return;
             }
-            const btn=document.getElementById('contactSubmitBtn');
-            btn.disabled=true;
+
+            const btn = document.getElementById('contactSubmitBtn');
+            btn.disabled = true;
             try {
                 await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
                     from_name: name,
@@ -207,18 +330,20 @@
                 lastContactSentAt = Date.now();
                 sessionStorage.setItem('portfolio_contact_last_sent', String(lastContactSentAt));
                 document.getElementById('contactForm').reset();
-                const ok=document.getElementById('contactSuccess');
-                ok.textContent=currentLang==='id' ? 'Pesan berhasil dikirim.' : 'Message sent successfully.';
+                const ok = document.getElementById('contactSuccess');
+                ok.textContent = currentLang === 'id' ? 'Pesan berhasil dikirim.' : 'Message sent successfully.';
                 ok.classList.add('show');
-                showToast(currentLang==='id' ? 'Pesan berhasil dikirim.' : 'Message sent successfully.');
-            } catch(err) {
+                showToast(currentLang === 'id' ? 'Pesan berhasil dikirim.' : 'Message sent successfully.');
+            } catch (err) {
                 console.error(err);
                 if (err && err.status === 429) {
-                    showToast(currentLang==='id' ? 'Terlalu sering mengirim pesan. Coba lagi sebentar.' : 'Too many requests. Please wait a moment.', true);
+                    showToast(currentLang === 'id' ? 'Terlalu sering mengirim pesan. Coba lagi sebentar.' : 'Too many requests. Please wait a moment.', true);
                 } else {
-                    showToast(currentLang==='id' ? 'Gagal mengirim pesan. Silakan coba lagi atau hubungi via Email/WhatsApp.' : 'Failed to send. Please try again or reach out via Email/WhatsApp.', true);
+                    showToast(currentLang === 'id' ? 'Gagal mengirim pesan. Silakan coba lagi atau hubungi lewat Email.' : 'Failed to send message. Please try again or reach out via Email.', true);
                 }
-            } finally { btn.disabled=false; }
+            } finally {
+                btn.disabled = false;
+            }
         }
 
         // Close modals/lightbox on overlay click or Escape
@@ -231,6 +356,11 @@
                 document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
                 closeLightbox();
                 closeMobileNav();
+            }
+        });
+        window.addEventListener('hashchange', () => {
+            if (window.location.hash === '#admin' && !adminMode && typeof openModal === 'function') {
+                openModal('modal-login');
             }
         });
 

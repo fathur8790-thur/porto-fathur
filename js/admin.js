@@ -2,16 +2,41 @@
         // ---------------------------------------------------------------
         function updateAdminButton() {
             const text = document.getElementById('adminToggleText');
-            const icon = document.getElementById('adminBtnIcon');
             const btn = document.getElementById('adminToggleBtn');
-            if (adminMode) {
-                text.textContent = FIREBASE_ENABLED ? 'Logout Admin' : 'Mode Edit: ON';
-                icon.className = 'fa-solid fa-unlock';
-                btn.classList.add('is-active');
-            } else {
-                text.textContent = FIREBASE_ENABLED ? 'Login Admin' : 'Mode Edit: OFF';
-                icon.className = 'fa-solid fa-lock';
-                btn.classList.remove('is-active');
+            const footerBtn = document.getElementById('footerAdminTrigger');
+            if (text) {
+                text.textContent = adminMode
+                    ? (FIREBASE_ENABLED ? 'Logout Admin' : 'Mode Edit: ON')
+                    : (FIREBASE_ENABLED ? 'Login Admin' : 'Mode Edit: OFF');
+            }
+            if (btn) btn.classList.toggle('is-active', adminMode);
+            if (footerBtn) {
+                footerBtn.innerHTML = svgIcon(adminMode ? 'unlock' : 'lock');
+                footerBtn.setAttribute('aria-label', adminMode ? 'Logout admin' : 'Admin access');
+                footerBtn.title = adminMode ? 'Logout Admin' : 'Admin';
+            }
+        }
+
+        function isAdminRouteRequested() {
+            const path = (window.location.pathname || '').replace(/\/+$/, '');
+            if (path === '/admin') return true;
+            if (window.location.hash === '#admin') return true;
+            try {
+                if (new URLSearchParams(window.location.search).has('admin')) return true;
+            } catch (_) {}
+            return false;
+        }
+
+        let adminRouteHandled = false;
+        function handlePendingAdminRoute() {
+            if (adminRouteHandled || !isAdminRouteRequested()) return;
+            adminRouteHandled = true;
+            if (!FIREBASE_ENABLED) {
+                if (!adminMode) handleAdminButtonClick();
+                return;
+            }
+            if (!adminMode) {
+                openModal('modal-login');
             }
         }
 
@@ -22,6 +47,8 @@
                 adminMode = !adminMode;
                 document.body.classList.toggle('admin-mode-active', adminMode);
                 updateAdminButton();
+                if (typeof renderDocs === 'function') renderDocs();
+                if (typeof renderSkills === 'function') renderSkills();
                 return;
             }
             if (adminMode) {
@@ -104,11 +131,20 @@
                 const catInput = document.getElementById('e-category');
                 if (catInput) catInput.value = 'Work Experience';
             }
+            if (type === 'project') {
+                const pImgInput = document.getElementById('p-image');
+                const pFileInput = document.getElementById('p-image-file');
+                if (pFileInput) pFileInput.value = '';
+                if (pImgInput) {
+                    pImgInput.dataset.existingDataUrl = '';
+                    pImgInput.placeholder = 'https://... (kosongkan untuk fallback teknis)';
+                }
+            }
             if (type === 'doc') {
                 const imgUrlInput = document.getElementById('d-img-url');
                 if (imgUrlInput) {
                     imgUrlInput.dataset.existingDataUrl = '';
-                    imgUrlInput.placeholder = 'https://images.unsplash.com/... atau kosongkan jika upload';
+                    imgUrlInput.placeholder = 'https://... atau kosongkan jika upload';
                 }
             }
             openModal('modal-' + type);
@@ -134,6 +170,21 @@
                 const periodEl = document.getElementById('p-period');
                 if (periodEl) periodEl.value = tVal(item.period);
                 document.getElementById('p-title').value = tVal(item.title);
+                const pImgInput = document.getElementById('p-image');
+                const pFileInput = document.getElementById('p-image-file');
+                if (pFileInput) pFileInput.value = '';
+                const existingImg = item.image || item.img || '';
+                if (pImgInput) {
+                    if (existingImg && String(existingImg).startsWith('data:')) {
+                        pImgInput.value = '';
+                        pImgInput.dataset.existingDataUrl = existingImg;
+                        pImgInput.placeholder = 'Gambar upload tersimpan (isi URL atau upload baru untuk mengganti)';
+                    } else {
+                        pImgInput.value = existingImg;
+                        pImgInput.dataset.existingDataUrl = '';
+                        pImgInput.placeholder = 'https://... (kosongkan untuk fallback teknis)';
+                    }
+                }
                 document.getElementById('p-desc').value = tVal(item.desc);
                 document.getElementById('p-tech').value = Array.isArray(item.tech) ? item.tech.join(', ') : '';
                 document.getElementById('p-demo').value = item.demo || '';
@@ -215,16 +266,29 @@
 
         function syncDefaultCVData() {
             if (!requireAdminSession()) return;
-            if (!confirm('Terapkan seluruh data terbaru CV 2026 (Profil, Proyek, Pengalaman, Keahlian, Pendidikan, Sertifikasi & tombol Download CV) ke Firebase? Foto profil, link GitHub, dan galeri Dokumentasi Anda tetap dipertahankan.')) {
+            if (!confirm('Sinkronkan seluruh data revisi 2026 (Profil, 3 Proyek + metrik TA, 3 Pengalaman Kerja termasuk Yayasan LEBIH + 3 Organisasi, Keahlian 3 kolom + Bahasa, Pendidikan S.Tr.T., & 6 Sertifikasi) ke Firebase? Foto profil, link CV Google Drive, link GitHub, dan galeri Dokumentasi Anda tetap dipertahankan.')) {
                 return;
             }
             const existingProfile = dataCache.profile || {};
             const freshProfile = JSON.parse(JSON.stringify(defaultData.profile));
             if (existingProfile.avatarUrl) freshProfile.avatarUrl = existingProfile.avatarUrl;
+            if (existingProfile.cvUrl) {
+                freshProfile.cvUrl = existingProfile.cvUrl;
+                freshProfile.cvFileName = existingProfile.cvFileName || '';
+            }
             if (existingProfile.githubUrl) freshProfile.githubUrl = existingProfile.githubUrl;
 
+            const existingImages = {};
+            asList(dataCache.projects).forEach(pr => {
+                if (pr && pr.id && (pr.image || pr.img)) existingImages[Number(pr.id)] = pr.image || pr.img;
+            });
+            const freshProjects = JSON.parse(JSON.stringify(defaultData.projects)).map(pr => {
+                if (existingImages[Number(pr.id)]) pr.image = existingImages[Number(pr.id)];
+                return pr;
+            });
+
             dataCache.profile = freshProfile;
-            dataCache.projects = JSON.parse(JSON.stringify(defaultData.projects));
+            dataCache.projects = freshProjects;
             dataCache.experiences = JSON.parse(JSON.stringify(defaultData.experiences));
             dataCache.skills = JSON.parse(JSON.stringify(defaultData.skills));
             dataCache.education = JSON.parse(JSON.stringify(defaultData.education));
@@ -234,8 +298,9 @@
                 persistSection(key);
             });
             activeExpFilter = '__ALL__';
+            activeProjectFilter = '__ALL__';
             renderAll();
-            showToast('Data CV 2026 berhasil disinkronkan ke portofolio!');
+            showToast('Data revisi 2026 berhasil disinkronkan ke portofolio!');
         }
 
 
@@ -255,22 +320,44 @@
 // ---------------------------------------------------------------
 // Save handlers (add + edit, one function per section)
 // ---------------------------------------------------------------
-function handleSaveProject(e) {
+async function handleSaveProject(e) {
     e.preventDefault();
     if (!requireAdminSession()) return;
     const idVal = document.getElementById('p-id').value;
-    const existing = idVal ? (dataCache.projects || []).find(i => Number(i.id) === Number(idVal)) : null;
+    const existing = idVal ? asList(dataCache.projects).find(i => Number(i.id) === Number(idVal)) : null;
     const periodEl = document.getElementById('p-period');
     const periodVal = periodEl ? periodEl.value.trim() : (existing?.period || '');
+
+    const imgUrlEl = document.getElementById('p-image');
+    const imgFileEl = document.getElementById('p-image-file');
+    const rawImgUrl = imgUrlEl ? imgUrlEl.value.trim() : '';
+    const fallbackImg = (imgUrlEl && imgUrlEl.dataset.existingDataUrl) || '';
+    let finalImage = rawImgUrl ? safeUrl(rawImgUrl, true) : fallbackImg;
+    if (rawImgUrl && !finalImage) {
+        showToast('URL gambar proyek harus menggunakan http(s):// yang valid.', true);
+        return;
+    }
+    if (imgFileEl && imgFileEl.files && imgFileEl.files[0]) {
+        const check = validateUploadFile(imgFileEl.files[0], 'image');
+        if (!check.ok) {
+            showToast(check.error, true);
+            return;
+        }
+        finalImage = await readFileAsDataUrlPromise(imgFileEl.files[0]);
+    }
+
+    const demoRaw = document.getElementById('p-demo').value.trim();
+    const githubRaw = document.getElementById('p-github').value.trim();
     const payload = {
         id: idVal ? Number(idVal) : Date.now(),
         badge: mergeLocalized(existing?.badge, document.getElementById('p-badge').value.trim()),
         period: periodVal,
         title: mergeLocalized(existing?.title, document.getElementById('p-title').value.trim()),
+        image: finalImage || '',
         desc: mergeLocalized(existing?.desc, document.getElementById('p-desc').value.trim()),
         tech: document.getElementById('p-tech').value.split(',').map(t => t.trim()).filter(Boolean),
-        demo: document.getElementById('p-demo').value.trim(),
-        github: document.getElementById('p-github').value.trim()
+        demo: demoRaw ? safeUrl(demoRaw) : '',
+        github: githubRaw ? safeUrl(githubRaw) : ''
     };
     if (!Array.isArray(dataCache.projects)) dataCache.projects = [];
     if (idVal) {
@@ -283,6 +370,7 @@ function handleSaveProject(e) {
     closeModal('modal-project');
     e.target.reset();
     document.getElementById('p-id').value = '';
+    if (imgUrlEl) imgUrlEl.dataset.existingDataUrl = '';
     showToast('Proyek disimpan.');
 }
 
@@ -598,11 +686,11 @@ function openCVAutoFillModal() {
 
 function toggleGeminiKeyVisibility() {
     const input = document.getElementById('cv-gemini-key');
-    const icon = document.getElementById('cvKeyEyeIcon');
+    const btn = document.getElementById('cvKeyEyeBtn');
     if (!input) return;
     const isPassword = input.type === 'password';
     input.type = isPassword ? 'text' : 'password';
-    if (icon) icon.className = isPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    if (btn) btn.innerHTML = svgIcon(isPassword ? 'eye-off' : 'eye');
 }
 
 function setCVStatus(message, isError = false, showSpinner = true) {
