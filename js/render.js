@@ -60,6 +60,87 @@
             Object.keys(defaultData).forEach(renderSection);
         }
 
+        // 02 Sliding Tab Indicator + Arrow Key Navigation (Interruptible)
+        // ---------------------------------------------------------------
+        function positionTabIndicator(container, instant = false) {
+            if (!container) return;
+            const ind = container.querySelector('.tab-indicator');
+            const active = container.querySelector('[role="tab"][aria-selected="true"]');
+            if (!ind || !active) return;
+            if (instant) ind.style.transition = 'none';
+            ind.style.width = active.offsetWidth + 'px';
+            ind.style.height = active.offsetHeight + 'px';
+            ind.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+            ind.classList.add('ready');
+            if (instant) {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        ind.style.transition = '';
+                    });
+                });
+            }
+        }
+
+        function syncSlidingFilterTabs(container, items, activeValue, onSelect, minItems = 2) {
+            if (!container) return;
+            if (!items || items.length < minItems) {
+                container.style.display = 'none';
+                container.innerHTML = '';
+                container.dataset.tabSig = '';
+                container.classList.remove('has-indicator');
+                return;
+            }
+            container.style.display = 'inline-flex';
+            container.setAttribute('role', 'tablist');
+            container.classList.add('has-indicator');
+
+            const sig = items.map(it => `${it.value}::${it.label}::${it.count ?? ''}`).join('|');
+            if (container.dataset.tabSig !== sig) {
+                container.dataset.tabSig = sig;
+                container.innerHTML = `<span class="tab-indicator" aria-hidden="true"></span>` + items.map(it => {
+                    const selected = it.value === activeValue;
+                    const countHtml = it.count !== undefined ? ` <span class="chip-count">${esc(it.count)}</span>` : '';
+                    return `<button type="button" role="tab" class="filter-chip ${selected ? 'active' : ''}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" data-category="${esc(it.value)}">${esc(it.label)}${countHtml}</button>`;
+                }).join('');
+
+                const tabs = [...container.querySelectorAll('[role="tab"]')];
+                tabs.forEach((btn, idx) => {
+                    btn.addEventListener('click', () => onSelect(btn.dataset.category));
+                    btn.addEventListener('keydown', e => {
+                        let next = -1;
+                        if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+                        else if (e.key === 'ArrowLeft') next = (idx + tabs.length - 1) % tabs.length;
+                        else if (e.key === 'Home') next = 0;
+                        else if (e.key === 'End') next = tabs.length - 1;
+                        if (next >= 0) {
+                            e.preventDefault();
+                            onSelect(tabs[next].dataset.category);
+                            tabs[next].focus();
+                        }
+                    });
+                });
+                positionTabIndicator(container, true);
+            } else {
+                const tabs = [...container.querySelectorAll('[role="tab"]')];
+                tabs.forEach(btn => {
+                    const selected = btn.dataset.category === activeValue;
+                    btn.classList.toggle('active', selected);
+                    btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+                    btn.tabIndex = selected ? 0 : -1;
+                });
+                positionTabIndicator(container, false);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            document.querySelectorAll('.filter-chips.has-indicator').forEach(c => positionTabIndicator(c, true));
+        });
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => {
+                document.querySelectorAll('.filter-chips.has-indicator').forEach(c => positionTabIndicator(c, true));
+            });
+        }
+
         let activeProjectFilter = '__ALL__';
         function inferProjectGroup(item) {
             const raw = `${tVal(item?.badge)} ${tVal(item?.category)}`;
@@ -92,19 +173,12 @@
                 activeProjectFilter = '__ALL__';
             }
             const filterContainer = document.getElementById('projects-filters');
-            if (filterContainer) {
-                if (groups.length > 2) {
-                    filterContainer.style.display = 'flex';
-                    filterContainer.innerHTML = groups.map(g => {
-                        const count = g === '__ALL__' ? list.length : list.filter(i => inferProjectGroup(i) === g).length;
-                        const label = g === '__ALL__' ? allLabel : formatProjectGroupLabel(g);
-                        return `<button type="button" class="filter-chip ${g === activeProjectFilter ? 'active' : ''}" data-category="${esc(g)}" onclick="setProjectFilter(this.dataset.category)">${esc(label)} <span class="chip-count">${count}</span></button>`;
-                    }).join('');
-                } else {
-                    filterContainer.style.display = 'none';
-                    filterContainer.innerHTML = '';
-                }
-            }
+            const projectTabItems = groups.map(g => ({
+                value: g,
+                label: g === '__ALL__' ? allLabel : formatProjectGroupLabel(g),
+                count: g === '__ALL__' ? list.length : list.filter(i => inferProjectGroup(i) === g).length
+            }));
+            syncSlidingFilterTabs(filterContainer, projectTabItems, activeProjectFilter, setProjectFilter, 3);
 
             const filtered = activeProjectFilter === '__ALL__' ? list : list.filter(item => inferProjectGroup(item) === activeProjectFilter);
             const emptyMsg = lang === 'id' ? 'Belum ada proyek yang ditampilkan.' : 'No projects to display yet.';
@@ -149,7 +223,7 @@
                 <article class="project-card">
                     <div class="card-actions">
                         <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('project', ${Number(item.id)})" title="Edit" aria-label="Edit project">${svgIcon('pencil')}</button>
-                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('projects', ${Number(item.id)})" title="Hapus" aria-label="Delete project">${svgIcon('trash')}</button>
+                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('projects', ${Number(item.id)}, this)" title="Hapus" aria-label="Delete project">${svgIcon('trash')}</button>
                     </div>
                     <div class="project-visual">${visualHtml}</div>
                     <div class="project-body">
@@ -187,18 +261,11 @@
                 activeDocFilter = '__ALL__';
             }
             const filtersEl = document.getElementById('docs-filters');
-            if (filtersEl) {
-                if (categories.length > 2) {
-                    filtersEl.style.display = 'flex';
-                    filtersEl.innerHTML = categories.map(c => {
-                        const label = c === '__ALL__' ? allLabel : c;
-                        return `<button type="button" class="filter-chip ${c === activeDocFilter ? 'active' : ''}" data-category="${esc(c)}" onclick="setDocFilter(this.dataset.category)">${esc(label)}</button>`;
-                    }).join('');
-                } else {
-                    filtersEl.style.display = 'none';
-                    filtersEl.innerHTML = '';
-                }
-            }
+            const docTabItems = categories.map(c => ({
+                value: c,
+                label: c === '__ALL__' ? allLabel : c
+            }));
+            syncSlidingFilterTabs(filtersEl, docTabItems, activeDocFilter, setDocFilter, 3);
 
             const filtered = activeDocFilter === '__ALL__' ? list : list.filter(d => tVal(d.category) === activeDocFilter);
             const container = document.getElementById('docs-container');
@@ -227,7 +294,7 @@
                         <p class="doc-caption">${esc(caption)}</p>
                         <div class="doc-admin-bar">
                             <button type="button" class="doc-admin-btn edit" onclick="openEditModal('doc', ${docId})">${svgIcon('pencil')} Edit</button>
-                            <button type="button" class="doc-admin-btn del" onclick="deleteItem('docs', ${docId})">${svgIcon('trash')} Hapus</button>
+                            <button type="button" class="doc-admin-btn del" onclick="deleteItem('docs', ${docId}, this)">${svgIcon('trash')} Hapus</button>
                         </div>
                     </div>
                 </article>`;
@@ -280,13 +347,12 @@
                 activeExpFilter = '__ALL__';
             }
             const filterContainer = document.getElementById('experience-filters');
-            if (filterContainer) {
-                filterContainer.innerHTML = categories.map(c => {
-                    const count = c === '__ALL__' ? list.length : list.filter(i => inferExpCategory(i) === c).length;
-                    const label = c === '__ALL__' ? allLabel : formatExpCategoryLabel(c);
-                    return `<button type="button" class="filter-chip ${c === activeExpFilter ? 'active' : ''}" data-category="${esc(c)}" onclick="setExpFilter(this.dataset.category)">${esc(label)} <span class="chip-count">${count}</span></button>`;
-                }).join('');
-            }
+            const expTabItems = categories.map(c => ({
+                value: c,
+                label: c === '__ALL__' ? allLabel : formatExpCategoryLabel(c),
+                count: c === '__ALL__' ? list.length : list.filter(i => inferExpCategory(i) === c).length
+            }));
+            syncSlidingFilterTabs(filterContainer, expTabItems, activeExpFilter, setExpFilter, 2);
 
             const filtered = activeExpFilter === '__ALL__' ? list : list.filter(item => inferExpCategory(item) === activeExpFilter);
             const container = document.getElementById('experience-container');
@@ -307,7 +373,7 @@
                     <div class="timeline-card">
                         <div class="card-actions">
                             <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('exp', ${Number(item.id)})" title="Edit" aria-label="Edit experience">${svgIcon('pencil')}</button>
-                            <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('experiences', ${Number(item.id)})" title="Hapus" aria-label="Delete experience">${svgIcon('trash')}</button>
+                            <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('experiences', ${Number(item.id)}, this)" title="Hapus" aria-label="Delete experience">${svgIcon('trash')}</button>
                         </div>
                         <div class="timeline-card-header">
                             <div>
@@ -457,7 +523,7 @@
                 <article class="edu-card">
                     <div class="card-actions">
                         <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('edu', ${Number(item.id)})" title="Edit" aria-label="Edit education">${svgIcon('pencil')}</button>
-                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('education', ${Number(item.id)})" title="Hapus" aria-label="Delete education">${svgIcon('trash')}</button>
+                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('education', ${Number(item.id)}, this)" title="Hapus" aria-label="Delete education">${svgIcon('trash')}</button>
                     </div>
                     <div class="edu-header-top">
                         <h3 class="edu-title">${esc(tVal(item.inst))}</h3>
@@ -493,7 +559,7 @@
                 <div class="cert-item">
                     <div class="card-actions">
                         <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('cert', ${Number(item.id)})" title="Edit" aria-label="Edit certification">${svgIcon('pencil')}</button>
-                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('certifications', ${Number(item.id)})" title="Hapus" aria-label="Delete certification">${svgIcon('trash')}</button>
+                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('certifications', ${Number(item.id)}, this)" title="Hapus" aria-label="Delete certification">${svgIcon('trash')}</button>
                     </div>
                     <div class="cert-row">
                         <div class="cert-main">

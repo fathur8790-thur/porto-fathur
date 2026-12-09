@@ -20,7 +20,7 @@
             const active = drawer.classList.toggle('active');
             overlay.classList.toggle('active', active);
             btn.setAttribute('aria-expanded', String(active));
-            btn.innerHTML = svgIcon(active ? 'x' : 'menu');
+            btn.setAttribute('aria-label', active ? 'Close navigation menu' : 'Open navigation menu');
             document.body.style.overflow = active ? 'hidden' : '';
         }
 
@@ -33,7 +33,7 @@
             if (overlay) overlay.classList.remove('active');
             if (btn) {
                 btn.setAttribute('aria-expanded', 'false');
-                btn.innerHTML = svgIcon('menu');
+                btn.setAttribute('aria-label', 'Open navigation menu');
             }
             document.body.style.overflow = '';
         }
@@ -185,6 +185,9 @@
                 langBtn.setAttribute('aria-label', currentLang === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia');
             }
             document.documentElement.lang = currentLang;
+            document.title = currentLang === 'id'
+                ? 'Fathurrahman Firdaus | Portofolio Teknik Komputer'
+                : 'Fathurrahman Firdaus | Computer Engineering Portfolio';
             if (typeof renderAll === 'function' && typeof dataCache !== 'undefined' && dataCache) {
                 renderAll();
             }
@@ -215,14 +218,20 @@
             }
         }
 
+        let copyEmailResetTimer = null;
         async function copyEmailAddress() {
             const email = 'fathurfirdaus32@gmail.com';
             const btn = document.getElementById('copyEmailBtn');
             const dict = I18N[currentLang] || I18N.en;
+            let copied = false;
             try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     await navigator.clipboard.writeText(email);
-                } else {
+                    copied = true;
+                }
+            } catch (_) {}
+            if (!copied) {
+                try {
                     const tmp = document.createElement('textarea');
                     tmp.value = email;
                     tmp.setAttribute('readonly', '');
@@ -230,18 +239,23 @@
                     tmp.style.opacity = '0';
                     document.body.appendChild(tmp);
                     tmp.select();
-                    document.execCommand('copy');
+                    copied = document.execCommand('copy');
                     tmp.remove();
-                }
+                } catch (_) {}
+            }
+            if (copied) {
                 if (btn) {
-                    const span = btn.querySelector('span');
-                    if (span) span.textContent = dict['contact.copied'] || 'Copied';
-                    setTimeout(() => {
-                        if (span) span.textContent = (I18N[currentLang] || I18N.en)['contact.copy'] || 'Copy';
+                    btn.dataset.copied = 'true';
+                    const labelEl = btn.querySelector('.copy-label');
+                    if (labelEl) labelEl.textContent = dict['contact.copied'] || 'Copied';
+                    clearTimeout(copyEmailResetTimer);
+                    copyEmailResetTimer = setTimeout(() => {
+                        btn.dataset.copied = 'false';
+                        if (labelEl) labelEl.textContent = (I18N[currentLang] || I18N.en)['contact.copy'] || 'Copy';
                     }, 1800);
                 }
                 showToast(currentLang === 'id' ? 'Alamat email disalin.' : 'Email address copied.');
-            } catch (_) {
+            } else {
                 showToast(currentLang === 'id' ? 'Gagal menyalin email.' : 'Could not copy email.', true);
             }
         }
@@ -319,7 +333,9 @@
             }
 
             const btn = document.getElementById('contactSubmitBtn');
+            const origBtnHtml = btn.innerHTML;
             btn.disabled = true;
+            btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span> <span>${currentLang === 'id' ? 'Mengirim...' : 'Sending...'}</span>`;
             try {
                 await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
                     from_name: name,
@@ -343,6 +359,7 @@
                 }
             } finally {
                 btn.disabled = false;
+                btn.innerHTML = origBtnHtml;
             }
         }
 

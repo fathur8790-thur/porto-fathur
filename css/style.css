@@ -256,6 +256,15 @@ select:focus-visible,
     color: var(--text-primary);
     background: var(--bg-elevated);
 }
+.nav-tool-btn:active,
+.lang-toggle:active,
+.mobile-menu-btn:active,
+.btn-admin-sm:active,
+.btn-copy-email:active,
+.btn-nav-cv:active,
+.filter-chip:active {
+    transform: scale(0.97);
+}
 .theme-toggle .theme-sun { display: none; }
 html[data-theme="light"] .theme-toggle .theme-moon { display: none; }
 html[data-theme="light"] .theme-toggle .theme-sun { display: inline-flex; }
@@ -300,6 +309,36 @@ html[data-theme="light"] .theme-toggle .theme-sun { display: inline-flex; }
 .mobile-menu-btn:hover {
     border-color: var(--hairline-strong);
     background: var(--bg-elevated);
+}
+
+/* 07 Icon Morphing: Mobile Menu Hamburger <-> Close (Interruptible CSS) */
+.menu-bars {
+    position: relative;
+    width: 18px;
+    height: 14px;
+    display: inline-block;
+}
+.menu-bars i {
+    position: absolute;
+    left: 0;
+    width: 18px;
+    height: 1.75px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 240ms var(--ease), opacity 180ms var(--ease);
+}
+.menu-bars i:nth-child(1) { top: 0; }
+.menu-bars i:nth-child(2) { top: 6px; }
+.menu-bars i:nth-child(3) { top: 12px; }
+.mobile-menu-btn[aria-expanded="true"] .menu-bars i:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+}
+.mobile-menu-btn[aria-expanded="true"] .menu-bars i:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0);
+}
+.mobile-menu-btn[aria-expanded="true"] .menu-bars i:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
 }
 
 /* Admin Bar (Visible ONLY when authenticated in Admin Mode) */
@@ -425,12 +464,23 @@ body.admin-mode-active .admin-bar {
     transform: translateY(-1px);
 }
 .btn-primary:active {
-    transform: translateY(0);
+    transform: scale(0.97);
 }
 .btn-primary:disabled {
     opacity: 0.55;
     cursor: not-allowed;
     transform: none;
+}
+
+.btn-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    display: inline-block;
+    flex-shrink: 0;
+    animation: cvSpin 0.7s linear infinite;
 }
 
 .btn-secondary {
@@ -458,7 +508,7 @@ body.admin-mode-active .admin-bar {
     transform: translateY(-1px);
 }
 .btn-secondary:active {
-    transform: translateY(0);
+    transform: scale(0.97);
 }
 
 /* Section Rhythm */
@@ -738,18 +788,44 @@ body.admin-mode-active .avatar-edit-btn {
     color: var(--text-muted);
 }
 
-/* Filter Chips (Hairline Tabs) */
+/* 02 Sliding Tab Indicator (Interruptible Filter Bar) */
 .filter-chips {
-    display: flex;
+    position: relative;
+    display: inline-flex;
     flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
     margin-bottom: 28px;
+    background: var(--bg-surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    max-width: 100%;
+}
+.filter-chips:empty {
+    display: none;
+}
+.tab-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--radius-md);
+    background: var(--accent);
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: transform 260ms var(--ease), width 260ms var(--ease), height 260ms var(--ease), opacity 160ms var(--ease);
+}
+.tab-indicator.ready {
+    opacity: 1;
 }
 .filter-chip {
-    min-height: 38px;
+    position: relative;
+    z-index: 1;
+    min-height: 36px;
     padding: 6px 14px;
     border-radius: var(--radius-md);
-    border: 1px solid var(--hairline);
+    border: 1px solid transparent;
     background: transparent;
     color: var(--text-secondary);
     font-family: var(--font-sans);
@@ -759,23 +835,23 @@ body.admin-mode-active .avatar-edit-btn {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+    transition: color var(--dur) var(--ease), transform 120ms var(--ease);
 }
 .filter-chip:hover {
-    border-color: var(--hairline-strong);
     color: var(--text-primary);
-    background: var(--bg-surface);
 }
-.filter-chip.active {
-    background: var(--accent);
-    border-color: var(--accent);
+.filter-chip.active,
+.filter-chip[aria-selected="true"] {
     color: var(--accent-fg);
+}
+.filter-chips:not(.has-indicator) .filter-chip.active {
+    background: var(--accent);
 }
 .chip-count {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     font-size: 0.75rem;
-    opacity: 0.8;
+    opacity: 0.82;
 }
 
 /* Admin Card Controls */
@@ -1690,13 +1766,45 @@ a.contact-channel-link:hover {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     flex-shrink: 0;
-    transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+    transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease), transform 120ms var(--ease);
 }
 .btn-copy-email:hover {
     border-color: var(--accent);
     color: var(--accent);
+}
+.btn-copy-email[data-copied="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-tint);
+}
+.copy-morph-icon {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.copy-morph-icon .icon {
+    position: absolute;
+    inset: 0;
+    width: 14px;
+    height: 14px;
+    transition: transform 240ms var(--ease), opacity 180ms var(--ease);
+}
+.copy-morph-icon .icon-ck {
+    opacity: 0;
+    transform: scale(0.45) rotate(-35deg);
+    color: var(--accent);
+}
+.btn-copy-email[data-copied="true"] .copy-morph-icon .icon-cp {
+    opacity: 0;
+    transform: scale(0.45) rotate(35deg);
+}
+.btn-copy-email[data-copied="true"] .copy-morph-icon .icon-ck {
+    opacity: 1;
+    transform: none;
 }
 
 .contact-actions-row {
@@ -1951,8 +2059,9 @@ body.admin-mode-active .footer-admin-btn {
     margin-top: 18px;
 }
 
-/* CV Auto-Fill Modal */
+/* CV Auto-Fill Modal (with Sliding Tab Indicator) */
 .cv-source-tabs {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6px;
@@ -1962,7 +2071,25 @@ body.admin-mode-active .footer-admin-btn {
     border-radius: var(--radius-md);
     border: 1px solid var(--hairline);
 }
+.cv-tab-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc(50% - 7px);
+    background: var(--bg-surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-sm);
+    z-index: 0;
+    pointer-events: none;
+    transition: transform 240ms var(--ease);
+}
+.cv-source-tabs[data-mode="text"] .cv-tab-indicator {
+    transform: translateX(calc(100% + 6px));
+}
 .cv-source-tab {
+    position: relative;
+    z-index: 1;
     min-height: 40px;
     border: 1px solid transparent;
     background: transparent;
@@ -1977,10 +2104,9 @@ body.admin-mode-active .footer-admin-btn {
     align-items: center;
     justify-content: center;
     gap: 7px;
+    transition: color var(--dur) var(--ease);
 }
 .cv-source-tab.active {
-    background: var(--bg-surface);
-    border-color: var(--hairline-strong);
     color: var(--accent);
 }
 .api-key-row {
@@ -2207,7 +2333,7 @@ body.admin-mode-active .footer-admin-btn {
     cursor: pointer;
 }
 
-/* Toast Notifications */
+/* Toast Notifications & 13 Animated Undo */
 .toast-stack {
     position: fixed;
     bottom: 20px;
@@ -2218,6 +2344,8 @@ body.admin-mode-active .footer-admin-btn {
     gap: 8px;
 }
 .toast {
+    position: relative;
+    overflow: hidden;
     background: var(--bg-surface);
     color: var(--text-primary);
     border: 1px solid var(--hairline-strong);
@@ -2225,11 +2353,50 @@ body.admin-mode-active .footer-admin-btn {
     padding: 12px 16px;
     border-radius: var(--radius-md);
     font-size: 0.875rem;
-    max-width: 340px;
+    max-width: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     animation: toastIn var(--dur) var(--ease);
 }
 .toast.error {
     border-left-color: var(--danger);
+}
+.toast-undo-btn {
+    min-height: 34px;
+    padding: 4px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--accent);
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), transform 120ms var(--ease);
+}
+.toast-undo-btn:hover {
+    background: var(--accent);
+    color: var(--accent-fg);
+}
+.toast-undo-btn:active {
+    transform: scale(0.96);
+}
+.toast-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left;
+    animation: toastCountdown 5000ms linear forwards;
+}
+@keyframes toastCountdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
 }
 @keyframes toastIn {
     from { opacity: 0; transform: translateY(8px); }

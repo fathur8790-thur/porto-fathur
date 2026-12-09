@@ -83,8 +83,12 @@
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
             const submitBtn = e.target.querySelector('button[type="submit"]');
+            const origLabel = submitBtn ? submitBtn.innerHTML : 'Masuk';
             errorEl.classList.remove('show');
-            if (submitBtn) submitBtn.disabled = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span> <span>Memeriksa...</span>';
+            }
             auth.signInWithEmailAndPassword(email, password)
                 .then(() => {
                     failedLoginAttempts = 0;
@@ -105,7 +109,10 @@
                     errorEl.classList.add('show');
                 })
                 .finally(() => {
-                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = origLabel;
+                    }
                 });
         }
 
@@ -233,35 +240,83 @@
             openModal('modal-' + type);
         }
 
-        function deleteItem(storageKey, id) {
+        // 13 Animated Undo for Admin Deletions (5s undo window before Firebase persist)
+        let activeUndoHandle = null;
+
+        function animateElementExit(triggerEl) {
+            return new Promise(resolve => {
+                const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const card = triggerEl && triggerEl.closest
+                    ? triggerEl.closest('.project-card, .doc-card, .timeline-item, .edu-card, .cert-item')
+                    : null;
+                if (!card || reduced || typeof card.animate !== 'function') {
+                    resolve();
+                    return;
+                }
+                const rect = card.getBoundingClientRect();
+                card.style.overflow = 'hidden';
+                const anim = card.animate([
+                    { height: rect.height + 'px', opacity: 1, transform: 'translateX(0)' },
+                    { height: '0px', opacity: 0, transform: 'translateX(20px)', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }
+                ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+                anim.onfinish = () => resolve();
+                anim.oncancel = () => resolve();
+            });
+        }
+
+        function scheduleUndoableMutation(storageKey, previousSnapshot, label, onAfterRender) {
+            if (activeUndoHandle) {
+                activeUndoHandle.flush();
+                activeUndoHandle = null;
+            }
+            renderSection(storageKey);
+            if (typeof onAfterRender === 'function') onAfterRender();
+            activeUndoHandle = showUndoToast(
+                `${label} dihapus`,
+                () => {
+                    activeUndoHandle = null;
+                    dataCache[storageKey] = previousSnapshot;
+                    renderSection(storageKey);
+                    if (typeof onAfterRender === 'function') onAfterRender();
+                    showToast('Penghapusan dibatalkan.');
+                },
+                () => {
+                    activeUndoHandle = null;
+                    persistSection(storageKey);
+                },
+                5000
+            );
+        }
+
+        async function deleteItem(storageKey, id, triggerEl) {
             if (!requireAdminSession()) return;
-            if (!confirm('Yakin ingin menghapus item ini?')) return;
-            dataCache[storageKey] = (dataCache[storageKey] || []).filter(i => Number(i.id) !== Number(id));
-            persistSection(storageKey);
-            showToast('Item dihapus.');
+            const current = asList(dataCache[storageKey]);
+            const target = current.find(i => Number(i.id) === Number(id));
+            if (!target) return;
+            const snapshot = JSON.parse(JSON.stringify(current));
+            const itemName = tVal(target.title || target.role || target.inst) || 'Item';
+            await animateElementExit(triggerEl);
+            dataCache[storageKey] = current.filter(i => Number(i.id) !== Number(id));
+            scheduleUndoableMutation(storageKey, snapshot, `"${itemName.slice(0, 32)}"`);
         }
 
         function deleteSkill(category, skillName) {
             if (!requireAdminSession()) return;
-            if (!confirm('Yakin ingin menghapus skill ini?')) return;
-            if (dataCache.skills && dataCache.skills[category]) {
-                dataCache.skills[category] = dataCache.skills[category].filter(s => s !== skillName);
-                if (dataCache.skills[category].length === 0) {
-                    delete dataCache.skills[category];
-                }
-                persistSection('skills');
-                showToast('Skill dihapus.');
+            if (!dataCache.skills || !dataCache.skills[category]) return;
+            const snapshot = JSON.parse(JSON.stringify(dataCache.skills));
+            dataCache.skills[category] = dataCache.skills[category].filter(s => s !== skillName);
+            if (dataCache.skills[category].length === 0) {
+                delete dataCache.skills[category];
             }
+            scheduleUndoableMutation('skills', snapshot, `Skill "${skillName}"`);
         }
 
         function deleteSkillCategory(category) {
             if (!requireAdminSession()) return;
-            if (!confirm(`Yakin ingin menghapus seluruh kategori "${category}" beserta isinya?`)) return;
-            if (dataCache.skills && dataCache.skills[category]) {
-                delete dataCache.skills[category];
-                persistSection('skills');
-                showToast(`Kategori "${category}" dihapus.`);
-            }
+            if (!dataCache.skills || !dataCache.skills[category]) return;
+            const snapshot = JSON.parse(JSON.stringify(dataCache.skills));
+            delete dataCache.skills[category];
+            scheduleUndoableMutation('skills', snapshot, `Kategori "${category}"`);
         }
 
         function syncDefaultCVData() {
@@ -545,12 +600,20 @@ let extractedCVResult = null;
 
 function switchCVSourceTab(mode) {
     activeCVSourceMode = mode === 'text' ? 'text' : 'pdf';
+    const tabsWrap = document.getElementById('cvSourceTabs');
     const btnPdf = document.getElementById('tabBtnPdf');
     const btnText = document.getElementById('tabBtnText');
     const panePdf = document.getElementById('cvSourcePdfPane');
     const paneText = document.getElementById('cvSourceTextPane');
-    if (btnPdf) btnPdf.classList.toggle('active', activeCVSourceMode === 'pdf');
-    if (btnText) btnText.classList.toggle('active', activeCVSourceMode === 'text');
+    if (tabsWrap) tabsWrap.dataset.mode = activeCVSourceMode;
+    if (btnPdf) {
+        btnPdf.classList.toggle('active', activeCVSourceMode === 'pdf');
+        btnPdf.setAttribute('aria-selected', String(activeCVSourceMode === 'pdf'));
+    }
+    if (btnText) {
+        btnText.classList.toggle('active', activeCVSourceMode === 'text');
+        btnText.setAttribute('aria-selected', String(activeCVSourceMode === 'text'));
+    }
     if (panePdf) panePdf.style.display = activeCVSourceMode === 'pdf' ? 'block' : 'none';
     if (paneText) paneText.style.display = activeCVSourceMode === 'text' ? 'block' : 'none';
 }

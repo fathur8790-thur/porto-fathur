@@ -304,9 +304,61 @@
             if (!stack) return;
             const el = document.createElement('div');
             el.className = 'toast' + (isError ? ' error' : '');
-            el.textContent = message;
+            const span = document.createElement('span');
+            span.textContent = message;
+            el.appendChild(span);
             stack.appendChild(el);
             setTimeout(() => el.remove(), 3500);
+        }
+
+        function showUndoToast(message, onUndo, onCommit, durationMs = 5000) {
+            const stack = document.getElementById('toastStack');
+            if (!stack) {
+                if (typeof onCommit === 'function') onCommit();
+                return null;
+            }
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.setAttribute('role', 'status');
+
+            const textEl = document.createElement('span');
+            textEl.textContent = message;
+
+            const undoBtn = document.createElement('button');
+            undoBtn.type = 'button';
+            undoBtn.className = 'toast-undo-btn';
+            undoBtn.textContent = 'Urungkan';
+
+            const bar = document.createElement('span');
+            bar.className = 'toast-progress';
+            bar.setAttribute('aria-hidden', 'true');
+            bar.style.animationDuration = durationMs + 'ms';
+
+            el.appendChild(textEl);
+            el.appendChild(undoBtn);
+            el.appendChild(bar);
+            stack.appendChild(el);
+
+            let settled = false;
+            const finish = (undone) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                el.remove();
+                if (undone) {
+                    if (typeof onUndo === 'function') onUndo();
+                } else {
+                    if (typeof onCommit === 'function') onCommit();
+                }
+            };
+
+            const timer = setTimeout(() => finish(false), durationMs);
+            undoBtn.addEventListener('click', () => finish(true));
+
+            return {
+                flush() { finish(false); },
+                cancel() { finish(true); }
+            };
         }
 
         // ---------------------------------------------------------------
