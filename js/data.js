@@ -181,6 +181,88 @@
                     "English (Intermediate)"
                 ]
             },
+            tools: [
+                {
+                    id: 1,
+                    name: "VS Code",
+                    category: "IDE & Embedded",
+                    icon: "vscode",
+                    role: {
+                        en: "Primary code editor for web & IoT projects",
+                        id: "Editor kode utama untuk proyek web & IoT"
+                    }
+                },
+                {
+                    id: 2,
+                    name: "Arduino IDE",
+                    category: "IDE & Embedded",
+                    icon: "arduino",
+                    role: {
+                        en: "ESP32 firmware flashing, C++ build & serial debug",
+                        id: "Flashing firmware ESP32, kompilasi C++ & serial debug"
+                    }
+                },
+                {
+                    id: 3,
+                    name: "Codex",
+                    category: "AI & Workflow",
+                    icon: "terminal",
+                    role: {
+                        en: "CLI AI coding agent for refactoring & debugging",
+                        id: "Agen AI coding CLI untuk refactoring & debugging"
+                    }
+                },
+                {
+                    id: 4,
+                    name: "Antigravity",
+                    category: "AI & Workflow",
+                    icon: "orbit",
+                    role: {
+                        en: "Agentic AI IDE for planning & multi-file builds",
+                        id: "IDE AI agentik untuk perencanaan & pengembangan fitur"
+                    }
+                },
+                {
+                    id: 5,
+                    name: "Orca",
+                    category: "AI & Workflow",
+                    icon: "workflow",
+                    role: {
+                        en: "Multi-worktree workspace & parallel agent orchestration",
+                        id: "Manajemen multi-worktree & orkestrasi agen paralel"
+                    }
+                },
+                {
+                    id: 6,
+                    name: "Git & GitHub",
+                    category: "VCS & Cloud",
+                    icon: "git-branch",
+                    role: {
+                        en: "Version control, pull requests & team collaboration",
+                        id: "Kontrol versi, pull request & kolaborasi repositori"
+                    }
+                },
+                {
+                    id: 7,
+                    name: "Firebase",
+                    category: "VCS & Cloud",
+                    icon: "database",
+                    role: {
+                        en: "Realtime Database telemetry, auth & static hosting",
+                        id: "Telemetri Realtime Database, autentikasi & hosting web"
+                    }
+                },
+                {
+                    id: 8,
+                    name: "Vercel",
+                    category: "VCS & Cloud",
+                    icon: "triangle",
+                    role: {
+                        en: "Preview & production deployments for Next.js apps",
+                        id: "Preview & deployment produksi untuk aplikasi Next.js"
+                    }
+                }
+            ],
             education: [
                 {
                     id: 1,
@@ -390,6 +472,12 @@
                         }
                         renderSection(key);
                     }, err => {
+                        if (key === 'tools') {
+                            console.warn('Firebase read fallback for tools:', err);
+                            dataCache.tools = JSON.parse(JSON.stringify(defaultData.tools));
+                            renderSection('tools');
+                            return;
+                        }
                         console.error('Firebase read error:', err);
                         showToast('Gagal memuat data dari Firebase.', true);
                     });
@@ -403,13 +491,17 @@
                     if (typeof handlePendingAdminRoute === 'function') handlePendingAdminRoute();
                     if (user) {
                         for (const key of Object.keys(defaultData)) {
-                            const ref = db.ref('portfolioData/' + key);
-                            const snap = await ref.once('value');
-                            if (snap.val() === null) {
-                                const seed = (Array.isArray(defaultData[key]) && defaultData[key].length === 0)
-                                    ? { _empty: true }
-                                    : defaultData[key];
-                                await ref.set(seed);
+                            try {
+                                const ref = db.ref('portfolioData/' + key);
+                                const snap = await ref.once('value');
+                                if (snap.val() === null) {
+                                    const seed = (Array.isArray(defaultData[key]) && defaultData[key].length === 0)
+                                        ? { _empty: true }
+                                        : defaultData[key];
+                                    await ref.set(seed);
+                                }
+                            } catch (seedErr) {
+                                console.warn('Firebase seed skipped for "' + key + '":', seedErr);
                             }
                         }
                     }

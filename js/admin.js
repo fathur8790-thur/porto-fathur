@@ -123,9 +123,9 @@
         function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
         function openAddModal(type) {
-            const titleMap = { project: 'project-modal-title', doc: 'doc-modal-title', exp: 'exp-modal-title', edu: 'edu-modal-title', cert: 'cert-modal-title' };
-            const labelMap = { project: 'Tambah Proyek', doc: 'Tambah Dokumentasi', exp: 'Tambah Pengalaman', edu: 'Tambah Riwayat Pendidikan', cert: 'Tambah Sertifikasi / Pelatihan' };
-            const idMap = { project: 'p-id', doc: 'd-id', exp: 'e-id', edu: 'edu-id', cert: 'c-id' };
+            const titleMap = { project: 'project-modal-title', doc: 'doc-modal-title', exp: 'exp-modal-title', tool: 'tool-modal-title', edu: 'edu-modal-title', cert: 'cert-modal-title' };
+            const labelMap = { project: 'Tambah Proyek', doc: 'Tambah Dokumentasi', exp: 'Tambah Pengalaman', tool: 'Tambah Tool', edu: 'Tambah Riwayat Pendidikan', cert: 'Tambah Sertifikasi / Pelatihan' };
+            const idMap = { project: 'p-id', doc: 'd-id', exp: 'e-id', tool: 't-id', edu: 'edu-id', cert: 'c-id' };
 
             const modal = document.getElementById('modal-' + type);
             if (modal) {
@@ -137,6 +137,12 @@
             if (type === 'exp') {
                 const catInput = document.getElementById('e-category');
                 if (catInput) catInput.value = 'Work Experience';
+            }
+            if (type === 'tool') {
+                const catInput = document.getElementById('t-category');
+                const iconSelect = document.getElementById('t-icon');
+                if (catInput) catInput.value = 'AI & Workflow';
+                if (iconSelect) iconSelect.value = 'auto';
             }
             if (type === 'project') {
                 const pImgInput = document.getElementById('p-image');
@@ -166,7 +172,7 @@
         }
 
         function openEditModal(type, id) {
-            const list = dataCache[type === 'exp' ? 'experiences' : type === 'edu' ? 'education' : type === 'cert' ? 'certifications' : type === 'doc' ? 'docs' : 'projects'] || [];
+            const list = asList(dataCache[type === 'exp' ? 'experiences' : type === 'tool' ? 'tools' : type === 'edu' ? 'education' : type === 'cert' ? 'certifications' : type === 'doc' ? 'docs' : 'projects']);
             const item = list.find(i => Number(i.id) === Number(id));
             if (!item) return;
 
@@ -223,6 +229,17 @@
                 document.getElementById('e-company').value = tVal(item.company);
                 document.getElementById('e-date').value = tVal(item.date);
                 document.getElementById('e-desc').value = tArr(item.bullets).join('\n');
+            } else if (type === 'tool') {
+                document.getElementById('tool-modal-title').textContent = 'Edit Tool';
+                document.getElementById('t-id').value = item.id;
+                document.getElementById('t-name').value = tVal(item.name);
+                document.getElementById('t-category').value = tVal(item.category) || 'AI & Workflow';
+                const iconSelect = document.getElementById('t-icon');
+                if (iconSelect) {
+                    const iconVal = String(item.icon || 'auto');
+                    iconSelect.value = [...iconSelect.options].some(o => o.value === iconVal) ? iconVal : 'auto';
+                }
+                document.getElementById('t-role').value = tVal(item.role);
             } else if (type === 'edu') {
                 document.getElementById('edu-modal-title').textContent = 'Edit Riwayat Pendidikan';
                 document.getElementById('edu-id').value = item.id;
@@ -247,7 +264,7 @@
             return new Promise(resolve => {
                 const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 const card = triggerEl && triggerEl.closest
-                    ? triggerEl.closest('.project-card, .doc-card, .timeline-item, .edu-card, .cert-item')
+                    ? triggerEl.closest('.project-card, .doc-card, .timeline-item, .tool-card, .edu-card, .cert-item')
                     : null;
                 if (!card || reduced || typeof card.animate !== 'function') {
                     resolve();
@@ -294,7 +311,7 @@
             const target = current.find(i => Number(i.id) === Number(id));
             if (!target) return;
             const snapshot = JSON.parse(JSON.stringify(current));
-            const itemName = tVal(target.title || target.role || target.inst) || 'Item';
+            const itemName = tVal(target.title || target.name || target.role || target.inst) || 'Item';
             await animateElementExit(triggerEl);
             dataCache[storageKey] = current.filter(i => Number(i.id) !== Number(id));
             scheduleUndoableMutation(storageKey, snapshot, `"${itemName.slice(0, 32)}"`);
@@ -321,7 +338,7 @@
 
         function syncDefaultCVData() {
             if (!requireAdminSession()) return;
-            if (!confirm('Sinkronkan seluruh data revisi 2026 (Profil, 3 Proyek + metrik TA, 3 Pengalaman Kerja termasuk Yayasan LEBIH + 3 Organisasi, Keahlian 3 kolom + Bahasa, Pendidikan S.Tr.T., & 6 Sertifikasi) ke Firebase? Foto profil, link CV Google Drive, link GitHub, dan galeri Dokumentasi Anda tetap dipertahankan.')) {
+            if (!confirm('Sinkronkan seluruh data revisi 2026 (Profil, 3 Proyek + metrik TA, 3 Pengalaman Kerja termasuk Yayasan LEBIH + 3 Organisasi, Keahlian 3 kolom + 8 Tools + Bahasa, Pendidikan S.Tr.T., & 6 Sertifikasi) ke Firebase? Foto profil, link CV Google Drive, link GitHub, dan galeri Dokumentasi Anda tetap dipertahankan.')) {
                 return;
             }
             const existingProfile = dataCache.profile || {};
@@ -346,16 +363,31 @@
             dataCache.projects = freshProjects;
             dataCache.experiences = JSON.parse(JSON.stringify(defaultData.experiences));
             dataCache.skills = JSON.parse(JSON.stringify(defaultData.skills));
+            dataCache.tools = JSON.parse(JSON.stringify(defaultData.tools));
             dataCache.education = JSON.parse(JSON.stringify(defaultData.education));
             dataCache.certifications = JSON.parse(JSON.stringify(defaultData.certifications));
 
-            ['profile', 'projects', 'experiences', 'skills', 'education', 'certifications'].forEach(key => {
+            ['profile', 'projects', 'experiences', 'skills', 'tools', 'education', 'certifications'].forEach(key => {
                 persistSection(key);
             });
             activeExpFilter = '__ALL__';
             activeProjectFilter = '__ALL__';
+            activeToolFilter = '__ALL__';
             renderAll();
             showToast('Data revisi 2026 berhasil disinkronkan ke portofolio!');
+        }
+
+
+        function syncDefaultTools() {
+            if (!requireAdminSession()) return;
+            if (!confirm('Sinkronkan daftar 8 tools bawaan (VS Code, Arduino IDE, Codex, Antigravity, Orca, Git & GitHub, Firebase, Vercel) ke Firebase? Bagian lain tidak akan diubah.')) {
+                return;
+            }
+            dataCache.tools = JSON.parse(JSON.stringify(defaultData.tools));
+            activeToolFilter = '__ALL__';
+            persistSection('tools');
+            renderTools();
+            showToast('Daftar tools berhasil disinkronkan!');
         }
 
 
@@ -530,6 +562,42 @@ function handleSaveSkill(e) {
     }
     closeModal('modal-skill');
     e.target.reset();
+}
+
+function handleSaveTool(e) {
+    e.preventDefault();
+    if (!requireAdminSession()) return;
+    const idVal = document.getElementById('t-id').value;
+    const existing = idVal ? asList(dataCache.tools).find(i => Number(i.id) === Number(idVal)) : null;
+    const name = document.getElementById('t-name').value.trim().slice(0, 60);
+    const category = (document.getElementById('t-category').value.trim() || 'AI & Workflow').slice(0, 50);
+    const iconEl = document.getElementById('t-icon');
+    const icon = iconEl ? iconEl.value : 'auto';
+    const roleVal = document.getElementById('t-role').value.trim().slice(0, 120);
+    if (!name || !roleVal) return;
+
+    const payload = {
+        id: idVal ? Number(idVal) : Date.now(),
+        name,
+        category,
+        icon,
+        role: mergeLocalized(existing?.role, roleVal)
+    };
+    if (!Array.isArray(dataCache.tools)) dataCache.tools = asList(dataCache.tools);
+    if (idVal) {
+        const idx = dataCache.tools.findIndex(i => Number(i.id) === Number(idVal));
+        if (idx >= 0) dataCache.tools[idx] = payload;
+    } else {
+        dataCache.tools.push(payload);
+    }
+    if (typeof activeToolFilter !== 'undefined' && activeToolFilter !== '__ALL__' && activeToolFilter !== category) {
+        activeToolFilter = '__ALL__';
+    }
+    persistSection('tools');
+    closeModal('modal-tool');
+    e.target.reset();
+    document.getElementById('t-id').value = '';
+    showToast('Tool disimpan.');
 }
 
 function handleSaveEdu(e) {

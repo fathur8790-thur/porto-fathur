@@ -48,6 +48,7 @@
                     renderProfileStats();
                 }
                 else if (key === 'skills') renderSkills();
+                else if (key === 'tools') renderTools();
                 else if (key === 'education') renderEducation();
                 else if (key === 'certifications') renderCertifications();
                 else if (key === 'profile') renderProfile();
@@ -479,6 +480,115 @@
                     langBarHost.innerHTML = '';
                 }
             }
+        }
+
+        const ALLOWED_TOOL_ICONS = new Set([
+            'vscode', 'arduino', 'terminal', 'orbit', 'workflow',
+            'git-branch', 'database', 'triangle', 'cpu', 'code',
+            'wrench', 'sparkles', 'layers', 'sliders', 'globe'
+        ]);
+
+        let activeToolFilter = '__ALL__';
+
+        function formatToolCategoryLabel(cat) {
+            const lang = getActiveLang();
+            const raw = String(cat || '').trim();
+            if (lang === 'id') {
+                if (/^design\s*&\s*docs$/i.test(raw)) return 'Desain & Dokumentasi';
+            }
+            return raw;
+        }
+
+        function resolveToolIcon(item) {
+            const explicit = String(item?.icon || '').trim();
+            if (explicit && explicit !== 'auto' && ALLOWED_TOOL_ICONS.has(explicit)) {
+                return explicit;
+            }
+            const nameProbe = tVal(item?.name).toLowerCase();
+            if (/vs\s*code|visual\s*studio\s*code/.test(nameProbe)) return 'vscode';
+            if (/arduino|esp32|platformio|stm32|mcu/.test(nameProbe)) return 'arduino';
+            if (/kicad|proteus|altium|eagle|oscilloscope|multimeter|saleae/.test(nameProbe)) return 'cpu';
+            if (/codex|terminal|cli|bash|powershell|zsh|shell|warp|iterm/.test(nameProbe)) return 'terminal';
+            if (/orca|worktree|orchestr|docker|n8n|make|zapier/.test(nameProbe)) return 'workflow';
+            if (/antigravity|claude|cursor|copilot|gemini|openai|chatgpt|windsurf|\bai\b|agent/.test(nameProbe)) return 'orbit';
+            if (/git|github|gitlab|bitbucket/.test(nameProbe)) return 'git-branch';
+            if (/firebase|supabase|postgres|mysql|mongo|sqlite|redis|database|\bdb\b/.test(nameProbe)) return 'database';
+            if (/vercel|netlify|cloudflare|railway|render|fly\.io/.test(nameProbe)) return 'triangle';
+
+            const catProbe = tVal(item?.category).toLowerCase();
+            if (/embedded|hardware|iot/.test(catProbe)) return 'cpu';
+            if (/ide|editor|code/.test(catProbe)) return 'code';
+            if (/ai|agent/.test(catProbe)) return 'orbit';
+            if (/workflow|orchestr|devops/.test(catProbe)) return 'workflow';
+            if (/vcs|git/.test(catProbe)) return 'git-branch';
+            if (/cloud|deploy|database|backend/.test(catProbe)) return 'database';
+            return 'wrench';
+        }
+
+        function setToolFilter(cat) {
+            activeToolFilter = cat || '__ALL__';
+            renderTools();
+        }
+
+        function renderTools() {
+            const list = asList(dataCache.tools);
+            const lang = getActiveLang();
+            const allLabel = lang === 'id' ? 'Semua' : 'All';
+
+            const datalist = document.getElementById('tool-category-list');
+            if (datalist) {
+                const defaultCats = ['IDE & Embedded', 'AI & Workflow', 'VCS & Cloud', 'Design & Docs'];
+                const existingCats = list.map(t => tVal(t.category).trim()).filter(Boolean);
+                const allCats = [...new Set([...existingCats, ...defaultCats])];
+                datalist.innerHTML = allCats.map(c => `<option value="${esc(c)}"></option>`).join('');
+            }
+
+            const categories = ['__ALL__', ...new Set(list.map(t => tVal(t.category).trim()).filter(Boolean))];
+            if (activeToolFilter !== '__ALL__' && !categories.includes(activeToolFilter)) {
+                activeToolFilter = '__ALL__';
+            }
+
+            const filterContainer = document.getElementById('tools-filters');
+            const toolTabItems = categories.map(c => ({
+                value: c,
+                label: c === '__ALL__' ? allLabel : formatToolCategoryLabel(c),
+                count: c === '__ALL__' ? list.length : list.filter(i => tVal(i.category).trim() === c).length
+            }));
+            syncSlidingFilterTabs(filterContainer, toolTabItems, activeToolFilter, setToolFilter, 3);
+
+            const filtered = activeToolFilter === '__ALL__'
+                ? list
+                : list.filter(item => tVal(item.category).trim() === activeToolFilter);
+
+            const container = document.getElementById('tools-container');
+            if (!container) return;
+            if (!filtered.length) {
+                const emptyMsg = lang === 'id' ? 'Belum ada tools yang ditampilkan.' : 'No tools to display yet.';
+                container.innerHTML = `<div class="empty-section-note">${esc(emptyMsg)}</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const toolId = Number(item.id);
+                const name = tVal(item.name);
+                const cat = tVal(item.category).trim();
+                const catLabel = formatToolCategoryLabel(cat);
+                const role = tVal(item.role);
+                const iconName = resolveToolIcon(item);
+                return `
+                <article class="tool-card">
+                    <div class="card-actions">
+                        <button type="button" class="btn-icon-item btn-edit-item" onclick="openEditModal('tool', ${toolId})" title="Edit" aria-label="Edit tool">${svgIcon('pencil')}</button>
+                        <button type="button" class="btn-icon-item btn-del-item" onclick="deleteItem('tools', ${toolId}, this)" title="Hapus" aria-label="Delete tool">${svgIcon('trash')}</button>
+                    </div>
+                    <div class="tool-card-top">
+                        <span class="tool-icon-box" aria-hidden="true">${svgIcon(iconName)}</span>
+                        ${cat ? `<span class="tool-cat-pill" title="${esc(catLabel)}">${esc(catLabel)}</span>` : ''}
+                    </div>
+                    <h4 class="tool-name">${esc(name)}</h4>
+                    ${role ? `<p class="tool-role">${esc(role)}</p>` : ''}
+                </article>`;
+            }).join('');
         }
 
         function formatEduDesc(desc) {

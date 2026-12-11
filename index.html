@@ -29,7 +29,7 @@
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
-    <link href="css/style.css?v=20261209m1" rel="stylesheet"/>
+    <link href="css/style.css?v=20261211t1" rel="stylesheet"/>
 </head>
 <body>
     <a class="skip-link" data-i18n="a11y.skip" href="#main-content">Skip to content</a>
@@ -223,12 +223,27 @@
             <div class="container">
                 <div class="section-header">
                     <div>
-                        <span class="section-eyebrow" data-i18n="skills.tag">03 / Skills</span>
-                        <h2 class="section-title" data-i18n="skills.title">Skills &amp; Competencies</h2>
+                        <span class="section-eyebrow" data-i18n="skills.tag">03 / Skills &amp; Tools</span>
+                        <h2 class="section-title" data-i18n="skills.title">Skills &amp; Tools</h2>
                     </div>
                     <button class="btn-add-section" onclick="openAddModal('skill')" type="button">+ Tambah Skill</button>
                 </div>
                 <div class="skills-grid" id="skills-container"></div>
+                <div class="tools-subsection" id="tools">
+                    <div class="tools-subhead">
+                        <div>
+                            <span class="tools-eyebrow" data-i18n="tools.eyebrow">Workflow Stack</span>
+                            <h3 class="tools-title" data-i18n="tools.title">Tools &amp; Daily Workflow</h3>
+                            <p class="tools-subtitle" data-i18n="tools.subtitle">Editors, embedded firmware environments, AI coding agents, and daily deployment tooling.</p>
+                        </div>
+                        <div class="section-header-actions">
+                            <button class="btn-add-section" onclick="syncDefaultTools()" type="button">Sync Tools</button>
+                            <button class="btn-add-section" onclick="openAddModal('tool')" type="button">+ Tambah Tool</button>
+                        </div>
+                    </div>
+                    <div class="filter-chips" id="tools-filters"></div>
+                    <div class="tools-grid" id="tools-container"></div>
+                </div>
                 <div id="skills-languages"></div>
             </div>
         </section>
@@ -571,6 +586,57 @@
         </div>
     </div>
 
+    <!-- Tool Modal -->
+    <div aria-labelledby="tool-modal-title" aria-modal="true" class="modal-overlay" id="modal-tool" role="dialog">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="tool-modal-title">Tambah Tool</h3>
+                <button aria-label="Close modal" class="modal-close" onclick="closeModal('modal-tool')" type="button">
+                    <svg aria-hidden="true" class="icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="handleSaveTool(event)">
+                <input id="t-id" type="hidden"/>
+                <div class="form-group">
+                    <label for="t-name">Nama Tool</label>
+                    <input class="form-control" id="t-name" maxlength="60" placeholder="Contoh: VS Code, Arduino IDE, Codex, Antigravity, Orca" required="" type="text"/>
+                </div>
+                <div class="form-group">
+                    <label for="t-category">Kategori Tool</label>
+                    <input class="form-control" id="t-category" list="tool-category-list" maxlength="50" placeholder="Pilih atau ketik kategori" required="" type="text" value="AI &amp; Workflow"/>
+                    <datalist id="tool-category-list">
+                        <option value="IDE &amp; Embedded"></option>
+                        <option value="AI &amp; Workflow"></option>
+                        <option value="VCS &amp; Cloud"></option>
+                        <option value="Design &amp; Docs"></option>
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="t-icon">Ikon</label>
+                    <select class="form-control" id="t-icon">
+                        <option value="auto">Otomatis (deteksi dari nama/kategori)</option>
+                        <option value="vscode">VS Code / Code Editor</option>
+                        <option value="arduino">Arduino / Embedded</option>
+                        <option value="terminal">Terminal / CLI Agent</option>
+                        <option value="orbit">Orbit / Agentic AI</option>
+                        <option value="workflow">Workflow / Orchestration</option>
+                        <option value="git-branch">Git / Version Control</option>
+                        <option value="database">Database / Cloud Backend</option>
+                        <option value="triangle">Deployment / Hosting</option>
+                        <option value="cpu">Hardware / Microcontroller</option>
+                        <option value="code">Code / Generic Dev</option>
+                        <option value="wrench">Wrench / Tool Umum</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="t-role">Peran / Kegunaan Singkat</label>
+                    <input class="form-control" id="t-role" maxlength="120" placeholder="Contoh: CLI AI coding agent untuk refactoring &amp; debugging" required="" type="text"/>
+                </div>
+                <button class="btn-primary form-btn-submit" type="submit">Simpan Tool</button>
+            </form>
+        </div>
+    </div>
+
     <!-- Education Modal -->
     <div aria-labelledby="edu-modal-title" aria-modal="true" class="modal-overlay" id="modal-edu" role="dialog">
         <div class="modal-box">
@@ -766,11 +832,11 @@
     <script crossorigin="anonymous" integrity="sha384-1hBNr0agKHNFwbheHcAJzeLri4PPLTLbaXUH5d9CauwS3A/PrkIt2tzxBJK3bHjY" referrerpolicy="no-referrer" src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
     <script crossorigin="anonymous" integrity="sha384-QCZO5nLB2oUUv0yv01wZHylPt2CPzKdo0YnmSYCTIOo8XPPIlsIP3f1cikv2oiJ1" referrerpolicy="no-referrer" src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
     <script crossorigin="anonymous" integrity="sha384-fXPb0uemoXlFCqQMtM0MOAv7FM0LsMegbR6x22q7lfnohaCNmTQzgA8BTrR8WqGx" referrerpolicy="no-referrer" src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
-    <script src="js/icons.js?v=20261209m1"></script>
-    <script src="js/config.js?v=20261209m1"></script>
-    <script src="js/data.js?v=20261209m1"></script>
-    <script src="js/render.js?v=20261209m1"></script>
-    <script src="js/admin.js?v=20261209m1"></script>
-    <script src="js/features.js?v=20261209m1"></script>
+    <script src="js/icons.js?v=20261211t1"></script>
+    <script src="js/config.js?v=20261211t1"></script>
+    <script src="js/data.js?v=20261211t1"></script>
+    <script src="js/render.js?v=20261211t1"></script>
+    <script src="js/admin.js?v=20261211t1"></script>
+    <script src="js/features.js?v=20261211t1"></script>
 </body>
 </html>
